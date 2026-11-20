@@ -1,0 +1,82 @@
+CREATE TABLE beneficiario_local (
+    id INTEGER NOT NULL PRIMARY KEY,
+    tipo_beneficiario TEXT NOT NULL,
+    nombres TEXT NOT NULL,
+    apellido_paterno TEXT NOT NULL,
+    apellido_materno TEXT NOT NULL,
+    telefono TEXT,
+    edad INTEGER,
+    grado_estudios TEXT,
+    estado_civil TEXT,
+    tutor_nombre TEXT,
+    talla_polo TEXT,
+    talla_pantalon TEXT,
+    talla_calzado INTEGER,
+    proyecto_taller_id INTEGER NOT NULL,
+    taller_nombre TEXT,
+    proyecto_id INTEGER,
+    proyecto_nombre TEXT,
+    facultad_id INTEGER,
+    facultad_nombre TEXT,
+    fecha_registro TEXT,
+    pendiente INTEGER NOT NULL DEFAULT 0,
+    intentos_sync INTEGER NOT NULL DEFAULT 0,
+    error_sync TEXT
+);
+
+CREATE TABLE sync_meta (
+    clave TEXT NOT NULL PRIMARY KEY,
+    valor TEXT NOT NULL
+);
+
+obtenerTodos:
+SELECT * FROM beneficiario_local ORDER BY id DESC;
+
+observarFiltrados:
+SELECT * FROM beneficiario_local
+WHERE (:proyectoTallerId IS NULL OR proyecto_taller_id = :proyectoTallerId)
+  AND (:buscar IS NULL OR :buscar = '' OR nombres LIKE '%' || :buscar || '%' OR apellido_paterno LIKE '%' || :buscar || '%' OR apellido_materno LIKE '%' || :buscar || '%')
+ORDER BY id DESC;
+
+obtenerPendientes:
+SELECT * FROM beneficiario_local WHERE pendiente = 1 AND intentos_sync < 5;
+
+obtenerMinIdNegativo:
+SELECT COALESCE(MIN(CASE WHEN id < 0 THEN id ELSE 0 END), 0) - 1 FROM beneficiario_local;
+
+insertarOModificar:
+INSERT OR REPLACE INTO beneficiario_local (
+    id, tipo_beneficiario, nombres, apellido_paterno, apellido_materno,
+    telefono, edad, grado_estudios, estado_civil, tutor_nombre,
+    talla_polo, talla_pantalon, talla_calzado, proyecto_taller_id,
+    taller_nombre, proyecto_id, proyecto_nombre, facultad_id, facultad_nombre,
+    fecha_registro, pendiente, intentos_sync, error_sync
+) VALUES (
+    ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?,
+    ?, ?, ?, ?,
+    ?, ?, ?, ?, ?,
+    ?, ?, ?, ?
+);
+
+eliminarPorId:
+DELETE FROM beneficiario_local WHERE id = ?;
+
+eliminarConfirmadosNoPendientes:
+DELETE FROM beneficiario_local WHERE pendiente = 0;
+
+actualizarIdReemplazo:
+UPDATE beneficiario_local
+SET id = ?, pendiente = 0, intentos_sync = 0, error_sync = NULL
+WHERE id = ?;
+
+incrementarIntentosError:
+UPDATE beneficiario_local
+SET intentos_sync = intentos_sync + 1, error_sync = ?
+WHERE id = ?;
+
+guardarMeta:
+INSERT OR REPLACE INTO sync_meta (clave, valor) VALUES (?, ?);
+
+obtenerMeta:
+SELECT valor FROM sync_meta WHERE clave = ?;
