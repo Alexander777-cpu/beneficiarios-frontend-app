@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -53,8 +52,8 @@ import pe.upeu.beneficiarios.presentation.viewmodel.AuthViewModel
 fun LoginScreen(authViewModel: AuthViewModel) {
     val uiState by authViewModel.uiState.collectAsState()
 
-    var username by remember { mutableStateOf("admin") }
-    var password by remember { mutableStateOf("Agro2026*") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var mostrarConfigIp by remember { mutableStateOf(false) }
     var ipTexto by remember { mutableStateOf(uiState.baseUrl) }
 
@@ -115,7 +114,7 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it },
-                        label = { Text("Usuario / Correo") },
+                        label = { Text("Usuario") },
                         leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
@@ -156,7 +155,7 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                         IconButton(onClick = { mostrarConfigIp = !mostrarConfigIp }) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
-                                contentDescription = "Configurar IP",
+                                contentDescription = "Configurar IP Servidor",
                                 tint = AzulMarinoUpeu
                             )
                         }
@@ -169,7 +168,7 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                                 .padding(8.dp)
                         ) {
-                            Text("Configurar IP del Servidor (Lab Software UPeU):", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Configurar IP / URL del Servidor:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(modifier = Modifier.height(4.dp))
                             OutlinedTextField(
                                 value = ipTexto,

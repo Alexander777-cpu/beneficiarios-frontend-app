@@ -5,6 +5,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatformTools
 import pe.upeu.beneficiarios.data.remote.createHttpClient
 import pe.upeu.beneficiarios.data.repository.AsistenciaRepositoryImpl
 import pe.upeu.beneficiarios.data.repository.AuthRepositoryImpl
@@ -42,7 +43,11 @@ val sharedModule = module {
     viewModelOf(::CatalogoViewModel)
 }
 
-fun initKoin(appDeclaration: KoinAppDeclaration = {}) = startKoin {
-    appDeclaration()
-    modules(platformModule, sharedModule)
+fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
+    if (KoinPlatformTools.defaultContext().getOrNull() == null) {
+        startKoin {
+            appDeclaration()
+            modules(platformModule, sharedModule)
+        }
+    }
 }

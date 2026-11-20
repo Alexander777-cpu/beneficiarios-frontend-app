@@ -23,43 +23,43 @@ class AlmacenSeguroAndroid(private val context: Context) : AlmacenSeguro {
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
             )
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             context.getSharedPreferences("beneficiarios_prefs", Context.MODE_PRIVATE)
         }
     }
 
     override fun guardarToken(token: String) {
-        prefs.edit().putString("jwt_token", token).apply()
+        runCatching { prefs.edit().putString("jwt_token", token).apply() }
     }
 
     override fun obtenerToken(): String? {
-        return prefs.getString("jwt_token", null)
+        return runCatching { prefs.getString("jwt_token", null) }.getOrNull()
     }
 
     override fun guardarBaseUrl(url: String) {
-        prefs.edit().putString("base_url", url).apply()
+        runCatching { prefs.edit().putString("base_url", url).apply() }
     }
 
     override fun obtenerBaseUrl(): String {
-        return prefs.getString("base_url", null) ?: "http://10.0.2.2:8080"
+        return runCatching { prefs.getString("base_url", null) }.getOrNull() ?: "http://10.0.2.2:8080"
     }
 
     override fun guardarSesion(sesion: Sesion) {
-        val jsonString = json.encodeToString(Sesion.serializer(), sesion)
-        prefs.edit().putString("sesion_usuario", jsonString).apply()
-        guardarToken(sesion.token)
-    }
-
-    override fun obtenerSesion(): Sesion? {
-        val jsonString = prefs.getString("sesion_usuario", null) ?: return null
-        return try {
-            json.decodeFromString(Sesion.serializer(), jsonString)
-        } catch (e: Exception) {
-            null
+        runCatching {
+            val jsonString = json.encodeToString(Sesion.serializer(), sesion)
+            prefs.edit().putString("sesion_usuario", jsonString).apply()
+            guardarToken(sesion.token)
         }
     }
 
+    override fun obtenerSesion(): Sesion? {
+        return runCatching {
+            val jsonString = prefs.getString("sesion_usuario", null) ?: return null
+            json.decodeFromString(Sesion.serializer(), jsonString)
+        }.getOrNull()
+    }
+
     override fun limpiar() {
-        prefs.edit().remove("jwt_token").remove("sesion_usuario").apply()
+        runCatching { prefs.edit().remove("jwt_token").remove("sesion_usuario").apply() }
     }
 }
