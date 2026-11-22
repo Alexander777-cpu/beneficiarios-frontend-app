@@ -15,8 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -128,19 +128,19 @@ fun CatalogoScreen(viewModel: CatalogoViewModel) {
                     when (tabIndex) {
                         0 -> {
                             items(uiState.facultades, key = { it.id }) { fac ->
-                                ItemCard(titulo = fac.nombre, subtitulo = "ID Facultad: ${fac.id}")
+                                ItemCard(titulo = fac.nombre, subtitulo = "Facultad UPeU")
                             }
                         }
                         1 -> {
                             items(uiState.proyectos, key = { it.id }) { proy ->
-                                ItemCard(titulo = proy.nombre, subtitulo = "Facultad: ${proy.facultadNombre ?: "N/A"}")
+                                ItemCard(titulo = proy.nombre, subtitulo = "Facultad: ${proy.facultadNombre ?: "UPeU"}")
                             }
                         }
                         2 -> {
                             items(uiState.talleres, key = { it.id }) { tal ->
                                 ItemCard(
                                     titulo = tal.nombre,
-                                    subtitulo = "Proyecto: ${tal.proyectoNombre ?: "N/A"} | Facultad: ${tal.facultadNombre ?: "N/A"}"
+                                    subtitulo = "Proyecto: ${tal.proyectoNombre ?: "UPeU"} | Facultad: ${tal.facultadNombre ?: "UPeU"}"
                                 )
                             }
                         }
@@ -165,7 +165,7 @@ fun ItemCard(titulo: String, subtitulo: String) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Assignment, contentDescription = null, tint = AzulMarinoUpeu)
+            Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, tint = AzulMarinoUpeu)
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(text = titulo, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AzulMarinoUpeu)

@@ -22,7 +22,7 @@ class AlmacenSeguroIos : AlmacenSeguro {
     }
 
     override fun obtenerBaseUrl(): String {
-        return userDefaults.stringForKey("base_url") ?: "http://localhost:8080"
+        return userDefaults.stringForKey("base_url") ?: "http://172.17.26.5:8080"
     }
 
     override fun guardarSesion(sesion: Sesion) {

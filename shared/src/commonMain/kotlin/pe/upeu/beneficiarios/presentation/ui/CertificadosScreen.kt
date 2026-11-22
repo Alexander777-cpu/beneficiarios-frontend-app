@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Verified
@@ -28,7 +29,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +50,10 @@ import pe.upeu.beneficiarios.presentation.viewmodel.CertificadosViewModel
 @Composable
 fun CertificadosScreen(viewModel: CertificadosViewModel) {
     val uiState by viewModel.uiState.collectAsState()
+
+    val total = uiState.certificados.size
+    val aptos = uiState.certificados.count { it.aptoCertificado }
+    val incompletos = total - aptos
 
     Scaffold { paddingValues ->
         Column(
@@ -90,19 +94,55 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                 }
             }
 
+            // METRICAS COMPACTAS
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Total", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$total", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AzulMarinoUpeu)
+                    }
+                }
+                Card(
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = VerdeExito.copy(alpha = 0.1f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Aptos (>=5)", fontSize = 11.sp, color = VerdeExito)
+                        Text("$aptos", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = VerdeExito)
+                    }
+                }
+                Card(
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = Color.Red.copy(alpha = 0.1f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Pendientes", fontSize = 11.sp, color = Color.Red)
+                        Text("$incompletos", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Red)
+                    }
+                }
+            }
+
             uiState.errorMensaje?.let { err ->
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.errorContainer,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = err,
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(12.dp),
-                        fontSize = 13.sp
+                        modifier = Modifier.padding(10.dp),
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -130,7 +170,7 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(16.dp),
+                        .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(uiState.certificados, key = { it.id }) { item ->
@@ -154,7 +194,6 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                                         modifier = Modifier.weight(1f)
                                     )
 
-                                    // APTO BADGE
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = if (item.aptoCertificado) VerdeExito.copy(alpha = 0.15f) else Color.Red.copy(alpha = 0.15f)
@@ -171,7 +210,7 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text(
-                                                text = if (item.aptoCertificado) "Apto (>= 5)" else "Incompleto (< 5)",
+                                                text = if (item.aptoCertificado) "Apto" else "Incompleto",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (item.aptoCertificado) VerdeExito else Color.Red
@@ -183,12 +222,12 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                                 Spacer(modifier = Modifier.height(4.dp))
 
                                 Text(
-                                    text = "Taller: ${item.tallerNombre ?: "Asignado"} | Total asistencias: ${item.totalAsistencias}",
+                                    text = "Taller: ${item.tallerNombre ?: "Asignado"} | Asistencias: ${item.totalAsistencias} / 5",
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
 
                                 Button(
                                     onClick = { viewModel.emitirCertificado(item.id) },
@@ -197,9 +236,11 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                                         containerColor = if (item.aptoCertificado) AzulMarinoUpeu else Color.Gray
                                     )
                                 ) {
-                                    Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("EMITIR CERTIFICADO")
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Emitir", fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
@@ -213,14 +254,14 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
         AlertDialog(
             onDismissRequest = { viewModel.limpiarEmitido() },
             icon = { Icon(Icons.Default.Verified, contentDescription = null, tint = VerdeExito, modifier = Modifier.size(48.dp)) },
-            title = { Text("Certificado Emitido Con Éxito", fontWeight = FontWeight.Bold, color = AzulMarinoUpeu) },
+            title = { Text("Certificado Emitido", fontWeight = FontWeight.Bold, color = AzulMarinoUpeu) },
             text = {
                 Column {
-                    Text("Se ha generado la constancia oficial para:")
+                    Text("Se ha generado la constancia A4 para:")
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("${cert.nombres} ${cert.apellidoPaterno} ${cert.apellidoMaterno}", fontWeight = FontWeight.Bold)
                     Text("Taller: ${cert.tallerNombre ?: "Asignado"}")
-                    Text("Total asistencias: ${cert.totalAsistencias}")
+                    Text("Asistencias acumuladas: ${cert.totalAsistencias}")
                 }
             },
             confirmButton = {
@@ -228,14 +269,20 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                     onClick = { viewModel.compartirCertificado(cert) },
                     colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("COMPARTIR CERTIFICADO")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Compartir", fontWeight = FontWeight.Bold)
+                    }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.limpiarEmitido() }) {
-                    Text("CERRAR")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Salir")
+                    }
                 }
             }
         )

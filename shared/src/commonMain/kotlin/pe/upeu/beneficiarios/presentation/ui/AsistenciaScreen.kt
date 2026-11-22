@@ -11,13 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,7 +67,14 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                     containerColor = AzulMarinoUpeu,
                     contentColor = Color.White
                 ) {
-                    Icon(Icons.Default.Save, contentDescription = "Guardar Asistencia")
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Guardar", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -92,7 +101,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.size(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Control de Asistencia",
                             fontSize = 18.sp,
@@ -105,11 +114,18 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                             color = Color.White.copy(alpha = 0.8f)
                         )
                     }
+                    Button(
+                        onClick = { viewModel.cargarPlanilla() },
+                        colors = ButtonDefaults.buttonColors(containerColor = DoradoUpeu)
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, tint = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Cargar", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
 
             Column(modifier = Modifier.padding(16.dp)) {
-                // FECHA
                 OutlinedTextField(
                     value = uiState.fecha,
                     onValueChange = { viewModel.actualizarFecha(it) },
@@ -121,7 +137,6 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // SELECTOR DE TALLER
                 Text("Seleccionar Taller:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
@@ -156,7 +171,6 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                 }
             }
 
-            // LISTA PLANILLA ASISTENCIA
             if (uiState.cargando) {
                 Box(
                     modifier = Modifier
@@ -205,7 +219,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                                         color = AzulMarinoUpeu
                                     )
                                     Text(
-                                        text = "Tipo: ${item.tipoBeneficiario} | Asistencias acumuladas: ${item.totalAsistenciasHistoricas}",
+                                        text = "Tipo: ${item.tipoBeneficiario} | Asistencias: ${item.totalAsistenciasHistoricas}",
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

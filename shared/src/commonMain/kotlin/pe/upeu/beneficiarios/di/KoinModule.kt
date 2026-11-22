@@ -7,17 +7,20 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
 import pe.upeu.beneficiarios.data.remote.createHttpClient
+import pe.upeu.beneficiarios.data.repository.AdminRepositoryImpl
 import pe.upeu.beneficiarios.data.repository.AsistenciaRepositoryImpl
 import pe.upeu.beneficiarios.data.repository.AuthRepositoryImpl
 import pe.upeu.beneficiarios.data.repository.BeneficiarioRepositoryImpl
 import pe.upeu.beneficiarios.data.repository.CatalogoRepositoryImpl
 import pe.upeu.beneficiarios.data.repository.CertificadoRepositoryImpl
 import pe.upeu.beneficiarios.db.BeneficiariosDb
+import pe.upeu.beneficiarios.domain.repository.AdminRepository
 import pe.upeu.beneficiarios.domain.repository.AsistenciaRepository
 import pe.upeu.beneficiarios.domain.repository.AuthRepository
 import pe.upeu.beneficiarios.domain.repository.BeneficiarioRepository
 import pe.upeu.beneficiarios.domain.repository.CatalogoRepository
 import pe.upeu.beneficiarios.domain.repository.CertificadoRepository
+import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.AsistenciaViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.AuthViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.BeneficiariosViewModel
@@ -35,12 +38,14 @@ val sharedModule = module {
     single<CatalogoRepository> { CatalogoRepositoryImpl(get(), get()) }
     single<AsistenciaRepository> { AsistenciaRepositoryImpl(get(), get()) }
     single<CertificadoRepository> { CertificadoRepositoryImpl(get(), get()) }
+    single<AdminRepository> { AdminRepositoryImpl(get(), get()) }
 
     viewModelOf(::AuthViewModel)
     viewModelOf(::BeneficiariosViewModel)
     viewModelOf(::AsistenciaViewModel)
     viewModelOf(::CertificadosViewModel)
     viewModelOf(::CatalogoViewModel)
+    viewModelOf(::AdminViewModel)
 }
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) {

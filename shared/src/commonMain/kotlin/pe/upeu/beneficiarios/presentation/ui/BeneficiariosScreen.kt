@@ -1,7 +1,6 @@
 package pe.upeu.beneficiarios.presentation.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sync
@@ -37,7 +37,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -87,7 +86,14 @@ fun BeneficiariosScreen(
                 containerColor = AzulMarinoUpeu,
                 contentColor = Color.White
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Nuevo Beneficiario")
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Nuevo", fontWeight = FontWeight.Bold)
+                }
             }
         }
     ) { paddingValues ->
@@ -97,7 +103,7 @@ fun BeneficiariosScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // BANNER DE SINCRONIZACION
+            // BANNER COMPACTO DE SINCRONIZACION OFFLINE
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = AzulMarinoUpeu
@@ -105,14 +111,14 @@ fun BeneficiariosScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
                         Text(
                             text = if (uiState.estadoSync.pendientes > 0)
-                                "${uiState.estadoSync.pendientes} registro(s) pendientes de sincronizar"
+                                "${uiState.estadoSync.pendientes} registro(s) pendientes de envío"
                             else "Todos los registros sincronizados",
                             color = if (uiState.estadoSync.pendientes > 0) DoradoUpeu else Color.White,
                             fontWeight = FontWeight.Bold,
@@ -125,18 +131,19 @@ fun BeneficiariosScreen(
                         )
                     }
 
-                    IconButton(
+                    Button(
                         onClick = { viewModel.sincronizar() },
-                        enabled = !uiState.estadoSync.sincronizando
+                        enabled = !uiState.estadoSync.sincronizando,
+                        colors = ButtonDefaults.buttonColors(containerColor = DoradoUpeu)
                     ) {
                         if (uiState.estadoSync.sincronizando) {
-                            CircularProgressIndicator(color = DoradoUpeu, modifier = Modifier.size(20.dp))
+                            CircularProgressIndicator(color = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
                         } else {
-                            Icon(
-                                imageVector = Icons.Default.Sync,
-                                contentDescription = "Sincronizar",
-                                tint = DoradoUpeu
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Sync, contentDescription = null, tint = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Sincronizar", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
@@ -194,7 +201,7 @@ fun BeneficiariosScreen(
                 }
             }
 
-            // LISTA DE BENEFICIARIOS
+            // LISTA EN TARJETAS LIMPIAS
             if (uiState.beneficiarios.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -218,7 +225,7 @@ fun BeneficiariosScreen(
                     items(uiState.beneficiarios, key = { it.id }) { beneficiario ->
                         TarjetaBeneficiario(
                             beneficiario = beneficiario,
-                            esLiderEstudiante = sesion?.esLiderEstudiante == true,
+                            esLiderDocente = sesion?.esLiderDocente == true,
                             onEditar = {
                                 beneficiarioEdicion = beneficiario
                                 mostrarFormulario = true
@@ -255,7 +262,7 @@ fun BeneficiariosScreen(
 @Composable
 fun TarjetaBeneficiario(
     beneficiario: Beneficiario,
-    esLiderEstudiante: Boolean,
+    esLiderDocente: Boolean,
     onEditar: () -> Unit,
     onEliminar: () -> Unit
 ) {
@@ -328,16 +335,29 @@ fun TarjetaBeneficiario(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onEditar) {
-                    Icon(Icons.Default.Edit, contentDescription = "Editar", tint = AzulMarinoUpeu)
+                Button(
+                    onClick = onEditar,
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
+                    modifier = Modifier.height(36.dp)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Editar", fontSize = 12.sp)
                 }
 
-                // REGLA MATRIZ DE ROLES: LÍDER ESTUDIANTE NO TIENE BOTÓN ELIMINAR
-                if (!esLiderEstudiante) {
-                    IconButton(onClick = onEliminar) {
-                        Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = Color(0xFFDC3545))
+                if (!esLiderDocente) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = onEliminar,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC3545)),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Eliminar", fontSize = 12.sp)
                     }
                 }
             }
@@ -394,7 +414,6 @@ fun DialogoFormularioBeneficiario(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // TIPO BENEFICIARIO
                 Text("Tipo de Beneficiario:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -417,7 +436,6 @@ fun DialogoFormularioBeneficiario(
                     }
                 }
 
-                // NOMBRES
                 OutlinedTextField(
                     value = nombres,
                     onValueChange = { nombres = it },
@@ -428,7 +446,6 @@ fun DialogoFormularioBeneficiario(
                     singleLine = true
                 )
 
-                // APELLIDO PATERNO
                 OutlinedTextField(
                     value = apellidoPaterno,
                     onValueChange = { apellidoPaterno = it },
@@ -439,7 +456,6 @@ fun DialogoFormularioBeneficiario(
                     singleLine = true
                 )
 
-                // APELLIDO MATERNO
                 OutlinedTextField(
                     value = apellidoMaterno,
                     onValueChange = { apellidoMaterno = it },
@@ -450,7 +466,6 @@ fun DialogoFormularioBeneficiario(
                     singleLine = true
                 )
 
-                // TELÉFONO
                 OutlinedTextField(
                     value = telefono,
                     onValueChange = { telefono = it },
@@ -461,7 +476,6 @@ fun DialogoFormularioBeneficiario(
                     singleLine = true
                 )
 
-                // EDAD
                 OutlinedTextField(
                     value = edadTexto,
                     onValueChange = { edadTexto = it },
@@ -472,7 +486,6 @@ fun DialogoFormularioBeneficiario(
                     singleLine = true
                 )
 
-                // TALLER SELECCIONADO
                 Text("Taller Asignado *:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
@@ -501,7 +514,6 @@ fun DialogoFormularioBeneficiario(
                     Text(err, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
 
-                // GRADO ESTUDIOS & TUTOR
                 OutlinedTextField(
                     value = gradoEstudios,
                     onValueChange = { gradoEstudios = it },
@@ -518,7 +530,6 @@ fun DialogoFormularioBeneficiario(
                     singleLine = true
                 )
 
-                // TALLAS
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = tallaPolo,
@@ -565,13 +576,21 @@ fun DialogoFormularioBeneficiario(
                 if (cargando) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
                 } else {
-                    Text("GUARDAR")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Guardar")
+                    }
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCELAR")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Salir")
+                }
             }
         }
     )

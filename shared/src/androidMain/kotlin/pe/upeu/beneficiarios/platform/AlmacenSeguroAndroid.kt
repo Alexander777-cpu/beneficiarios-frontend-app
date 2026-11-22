@@ -41,7 +41,7 @@ class AlmacenSeguroAndroid(private val context: Context) : AlmacenSeguro {
     }
 
     override fun obtenerBaseUrl(): String {
-        return runCatching { prefs.getString("base_url", null) }.getOrNull() ?: "http://10.0.2.2:8080"
+        return runCatching { prefs.getString("base_url", null) }.getOrNull() ?: "http://172.17.26.5:8080"
     }
 
     override fun guardarSesion(sesion: Sesion) {

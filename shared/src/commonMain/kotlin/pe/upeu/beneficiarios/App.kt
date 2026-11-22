@@ -3,19 +3,22 @@ package pe.upeu.beneficiarios
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.School
@@ -56,10 +59,14 @@ import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
 import pe.upeu.beneficiarios.presentation.theme.UpeuTheme
 import pe.upeu.beneficiarios.presentation.ui.AsistenciaScreen
+import pe.upeu.beneficiarios.presentation.ui.AuditoriaScreen
 import pe.upeu.beneficiarios.presentation.ui.BeneficiariosScreen
 import pe.upeu.beneficiarios.presentation.ui.CatalogoScreen
 import pe.upeu.beneficiarios.presentation.ui.CertificadosScreen
+import pe.upeu.beneficiarios.presentation.ui.DashboardScreen
 import pe.upeu.beneficiarios.presentation.ui.LoginScreen
+import pe.upeu.beneficiarios.presentation.ui.UsuariosScreen
+import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.AsistenciaViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.AuthViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.BeneficiariosViewModel
@@ -67,10 +74,15 @@ import pe.upeu.beneficiarios.presentation.viewmodel.CatalogoViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.CertificadosViewModel
 
 enum class PantallaMenu {
+    DASHBOARD,
+    FACULTADES,
+    PROYECTOS,
+    TALLERES,
     BENEFICIARIOS,
     ASISTENCIA,
-    CATALOGO,
-    CERTIFICADOS
+    CERTIFICADOS,
+    USUARIOS,
+    AUDITORIA
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,10 +101,18 @@ fun App() {
             val asistenciaViewModel: AsistenciaViewModel = koinViewModel()
             val certificadosViewModel: CertificadosViewModel = koinViewModel()
             val catalogoViewModel: CatalogoViewModel = koinViewModel()
+            val adminViewModel: AdminViewModel = koinViewModel()
 
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val scope = rememberCoroutineScope()
-            var pantallaSeleccionada by remember { mutableStateOf(PantallaMenu.BENEFICIARIOS) }
+
+            val pantallaInicial = when {
+                sesion.esSuperAdmin -> PantallaMenu.DASHBOARD
+                sesion.esLiderDocente -> PantallaMenu.PROYECTOS
+                else -> PantallaMenu.TALLERES
+            }
+
+            var pantallaSeleccionada by remember { mutableStateOf(pantallaInicial) }
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -100,7 +120,7 @@ fun App() {
                     ModalDrawerSheet(
                         drawerContainerColor = MaterialTheme.colorScheme.surface
                     ) {
-                        // CABECERA DRAWER CON LOGO E INFO DE USUARIO
+                        // CABECERA DRAWER AZUL INSTITUCIONAL UPEU CON USUARIO
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -153,7 +173,55 @@ fun App() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // OPCIONES NAVEGACIÓN SEGÚN MATRIZ DE 3 ROLES
+                        // OPCIONES NAVEGACIÓN SEGÚN PARIDAD FUNCIONAL WEB
+                        if (sesion.esSuperAdmin) {
+                            NavigationDrawerItem(
+                                label = { Text("Dashboard") },
+                                icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
+                                selected = pantallaSeleccionada == PantallaMenu.DASHBOARD,
+                                onClick = {
+                                    pantallaSeleccionada = PantallaMenu.DASHBOARD
+                                    scope.launch { drawerState.close() }
+                                },
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
+                            )
+
+                            NavigationDrawerItem(
+                                label = { Text("Facultades") },
+                                icon = { Icon(Icons.Default.AccountBalance, contentDescription = null) },
+                                selected = pantallaSeleccionada == PantallaMenu.FACULTADES,
+                                onClick = {
+                                    pantallaSeleccionada = PantallaMenu.FACULTADES
+                                    scope.launch { drawerState.close() }
+                                },
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
+                            )
+                        }
+
+                        if (sesion.esSuperAdmin || sesion.esLiderDocente) {
+                            NavigationDrawerItem(
+                                label = { Text("Proyectos") },
+                                icon = { Icon(Icons.Default.Assignment, contentDescription = null) },
+                                selected = pantallaSeleccionada == PantallaMenu.PROYECTOS,
+                                onClick = {
+                                    pantallaSeleccionada = PantallaMenu.PROYECTOS
+                                    scope.launch { drawerState.close() }
+                                },
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
+                            )
+                        }
+
+                        NavigationDrawerItem(
+                            label = { Text("Talleres") },
+                            icon = { Icon(Icons.Default.Group, contentDescription = null) },
+                            selected = pantallaSeleccionada == PantallaMenu.TALLERES,
+                            onClick = {
+                                pantallaSeleccionada = PantallaMenu.TALLERES
+                                scope.launch { drawerState.close() }
+                            },
+                            colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
+                        )
+
                         NavigationDrawerItem(
                             label = { Text("Beneficiarios") },
                             icon = { Icon(Icons.Default.People, contentDescription = null) },
@@ -176,21 +244,6 @@ fun App() {
                             colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
                         )
 
-                        // CATÁLOGO: SUPER_ADMIN O LIDER_DOCENTE
-                        if (sesion.esSuperAdmin || sesion.esLiderDocente) {
-                            NavigationDrawerItem(
-                                label = { Text("Catálogo UPeU") },
-                                icon = { Icon(Icons.Default.AccountBalance, contentDescription = null) },
-                                selected = pantallaSeleccionada == PantallaMenu.CATALOGO,
-                                onClick = {
-                                    pantallaSeleccionada = PantallaMenu.CATALOGO
-                                    scope.launch { drawerState.close() }
-                                },
-                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
-                            )
-                        }
-
-                        // CERTIFICADOS: EXCLUSIVO SUPER_ADMIN
                         if (sesion.esSuperAdmin || sesion.puede("CERTIFICADO_EMITIR")) {
                             NavigationDrawerItem(
                                 label = { Text("Emisión Certificados") },
@@ -204,11 +257,35 @@ fun App() {
                             )
                         }
 
+                        if (sesion.esSuperAdmin) {
+                            NavigationDrawerItem(
+                                label = { Text("Gestión Usuarios") },
+                                icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null) },
+                                selected = pantallaSeleccionada == PantallaMenu.USUARIOS,
+                                onClick = {
+                                    pantallaSeleccionada = PantallaMenu.USUARIOS
+                                    scope.launch { drawerState.close() }
+                                },
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
+                            )
+
+                            NavigationDrawerItem(
+                                label = { Text("Auditoría") },
+                                icon = { Icon(Icons.Default.History, contentDescription = null) },
+                                selected = pantallaSeleccionada == PantallaMenu.AUDITORIA,
+                                onClick = {
+                                    pantallaSeleccionada = PantallaMenu.AUDITORIA
+                                    scope.launch { drawerState.close() }
+                                },
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = AzulMarinoUpeu.copy(alpha = 0.1f))
+                            )
+                        }
+
                         Spacer(modifier = Modifier.weight(1f))
 
                         HorizontalDivider()
 
-                        // FOOTER CON INFO DE DISPOSITIVO Y CERRAR SESIÓN
+                        // FOOTER DISPOSITIVO Y BOTÓN SALIR
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -223,7 +300,7 @@ fun App() {
                             Spacer(modifier = Modifier.height(8.dp))
 
                             NavigationDrawerItem(
-                                label = { Text("Cerrar Sesión", color = Color(0xFFDC3545), fontWeight = FontWeight.Bold) },
+                                label = { Text("Salir", color = Color(0xFFDC3545), fontWeight = FontWeight.Bold) },
                                 icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = Color(0xFFDC3545)) },
                                 selected = false,
                                 onClick = {
@@ -241,10 +318,15 @@ fun App() {
                             title = {
                                 Text(
                                     text = when (pantallaSeleccionada) {
+                                        PantallaMenu.DASHBOARD -> "Dashboard"
+                                        PantallaMenu.FACULTADES -> "Facultades"
+                                        PantallaMenu.PROYECTOS -> "Proyectos"
+                                        PantallaMenu.TALLERES -> "Talleres"
                                         PantallaMenu.BENEFICIARIOS -> "Beneficiarios"
                                         PantallaMenu.ASISTENCIA -> "Asistencias"
-                                        PantallaMenu.CATALOGO -> "Catálogo UPeU"
                                         PantallaMenu.CERTIFICADOS -> "Certificados"
+                                        PantallaMenu.USUARIOS -> "Usuarios"
+                                        PantallaMenu.AUDITORIA -> "Auditoría"
                                     },
                                     fontWeight = FontWeight.Bold
                                 )
@@ -268,6 +350,13 @@ fun App() {
                             .padding(innerPadding)
                     ) {
                         when (pantallaSeleccionada) {
+                            PantallaMenu.DASHBOARD -> DashboardScreen(
+                                adminViewModel = adminViewModel,
+                                onNavegar = { pantallaSeleccionada = it }
+                            )
+                            PantallaMenu.FACULTADES, PantallaMenu.PROYECTOS, PantallaMenu.TALLERES -> CatalogoScreen(
+                                viewModel = catalogoViewModel
+                            )
                             PantallaMenu.BENEFICIARIOS -> BeneficiariosScreen(
                                 viewModel = beneficiariosViewModel,
                                 sesion = sesion
@@ -275,11 +364,14 @@ fun App() {
                             PantallaMenu.ASISTENCIA -> AsistenciaScreen(
                                 viewModel = asistenciaViewModel
                             )
-                            PantallaMenu.CATALOGO -> CatalogoScreen(
-                                viewModel = catalogoViewModel
-                            )
                             PantallaMenu.CERTIFICADOS -> CertificadosScreen(
                                 viewModel = certificadosViewModel
+                            )
+                            PantallaMenu.USUARIOS -> UsuariosScreen(
+                                adminViewModel = adminViewModel
+                            )
+                            PantallaMenu.AUDITORIA -> AuditoriaScreen(
+                                adminViewModel = adminViewModel
                             )
                         }
                     }

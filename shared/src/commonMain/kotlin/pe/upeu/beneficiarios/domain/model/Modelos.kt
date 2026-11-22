@@ -53,6 +53,35 @@ data class BeneficiarioCertificado(
     val aptoCertificado: Boolean
 )
 
+@Serializable
+data class DashboardResumen(
+    val totalBeneficiarios: Long = 0,
+    val totalProyectos: Long = 0,
+    val totalTalleres: Long = 0,
+    val totalFacultades: Long = 0
+)
+
+@Serializable
+data class UsuarioItem(
+    val id: Long,
+    val username: String,
+    val nombreCompleto: String,
+    val rol: String,
+    val facultadNombre: String? = null,
+    val proyectoNombre: String? = null,
+    val activo: Boolean = true
+)
+
+@Serializable
+data class AuditoriaItem(
+    val id: Long,
+    val fechaHora: String,
+    val usuarioResponsable: String,
+    val accion: String,
+    val modulo: String,
+    val detalle: String
+)
+
 data class EstadoSync(
     val sincronizando: Boolean = false,
     val pendientes: Int = 0,

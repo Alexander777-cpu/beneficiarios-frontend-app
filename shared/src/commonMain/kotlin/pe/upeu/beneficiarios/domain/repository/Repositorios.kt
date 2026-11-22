@@ -2,13 +2,16 @@ package pe.upeu.beneficiarios.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 import pe.upeu.beneficiarios.domain.model.AsistenciaItem
+import pe.upeu.beneficiarios.domain.model.AuditoriaItem
 import pe.upeu.beneficiarios.domain.model.Beneficiario
 import pe.upeu.beneficiarios.domain.model.BeneficiarioCertificado
+import pe.upeu.beneficiarios.domain.model.DashboardResumen
 import pe.upeu.beneficiarios.domain.model.EstadoSync
 import pe.upeu.beneficiarios.domain.model.Facultad
 import pe.upeu.beneficiarios.domain.model.Proyecto
 import pe.upeu.beneficiarios.domain.model.Sesion
 import pe.upeu.beneficiarios.domain.model.TallerAsignado
+import pe.upeu.beneficiarios.domain.model.UsuarioItem
 
 interface AlmacenSeguro {
     fun guardarToken(token: String)
@@ -49,6 +52,20 @@ interface AsistenciaRepository {
 interface CertificadoRepository {
     suspend fun listarCertificados(): Result<List<BeneficiarioCertificado>>
     suspend fun emitirCertificado(beneficiarioId: Long): Result<BeneficiarioCertificado>
+}
+
+interface AdminRepository {
+    suspend fun obtenerDashboard(): Result<DashboardResumen>
+    suspend fun listarUsuarios(): Result<List<UsuarioItem>>
+    suspend fun guardarUsuario(usuario: UsuarioItem): Result<Unit>
+    suspend fun eliminarUsuario(id: Long): Result<Unit>
+    suspend fun listarAuditoria(): Result<List<AuditoriaItem>>
+    suspend fun guardarFacultad(facultad: Facultad): Result<Unit>
+    suspend fun eliminarFacultad(id: Long): Result<Unit>
+    suspend fun guardarProyecto(proyecto: Proyecto): Result<Unit>
+    suspend fun eliminarProyecto(id: Long): Result<Unit>
+    suspend fun guardarTaller(taller: TallerAsignado): Result<Unit>
+    suspend fun eliminarTaller(id: Long): Result<Unit>
 }
 
 interface CompartidorCertificado {

@@ -7,5 +7,5 @@ import pe.upeu.beneficiarios.db.BeneficiariosDb
 
 actual fun createDriver(context: Any?): SqlDriver {
     require(context is Context) { "Context must be provided for Android SqlDriver" }
-    return AndroidSqliteDriver(BeneficiariosDb.Schema, context, "beneficiarios.db")
+    return AndroidSqliteDriver(BeneficiariosDb.Schema, context, "beneficiarios_local.db")
 }
