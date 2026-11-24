@@ -74,42 +74,42 @@ class CompartidorCertificadoAndroid(private val context: Context) : CompartidorC
 
             val centroX = 1754 / 2f
 
-            // 1. NOMBRE COMPLETO (#003B71, Serif Bold, 62f, y = 610f)
+            // 1. NOMBRE COMPLETO (#003B71, Serif Bold, 52f, y = 492f CENTRADO SOBRE LA LÍNEA)
             val paintNombre = Paint().apply {
                 color = Color.parseColor("#003B71")
                 typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                textSize = 62f
+                textSize = 52f
                 textAlign = Paint.Align.CENTER
                 isAntiAlias = true
             }
             val nombreCompleto = "${certificado.nombres} ${certificado.apellidoPaterno} ${certificado.apellidoMaterno}".uppercase()
-            canvas.drawText(nombreCompleto, centroX, 610f, paintNombre)
+            canvas.drawText(nombreCompleto, centroX, 492f, paintNombre)
 
-            // 2. TALLER (#1A1C1E, Sans Serif, 30f, y = 705f)
+            // 2. TALLER (#1A1C1E, Sans Serif, 24f, y = 885f)
             val paintTexto = Paint().apply {
                 color = Color.parseColor("#1A1C1E")
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-                textSize = 30f
-                textAlign = Paint.Align.CENTER
-                isAntiAlias = true
-            }
-            val textoTaller = "Por su participación y aprobación en el Taller: ${certificado.tallerNombre ?: "Asignado"}"
-            canvas.drawText(textoTaller, centroX, 705f, paintTexto)
-
-            // 3. PROYECTO, FACULTAD Y ASISTENCIAS (#1A1C1E, 30f, y = 752f)
-            val textoDetalles = "Proyecto: ${certificado.proyectoNombre ?: "UPeU"} | ${certificado.facultadNombre ?: "Facultad"} | Asistencias: ${certificado.totalAsistencias}"
-            canvas.drawText(textoDetalles, centroX, 752f, paintTexto)
-
-            // 4. FECHA ACTUAL EN ESPAÑOL (Color.DKGRAY, 24f, y = 865f)
-            val paintFecha = Paint().apply {
-                color = Color.DKGRAY
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
                 textSize = 24f
                 textAlign = Paint.Align.CENTER
                 isAntiAlias = true
             }
+            val textoTaller = "Por su participación y aprobación en el Taller: ${certificado.tallerNombre ?: "Asignado"}"
+            canvas.drawText(textoTaller, centroX, 885f, paintTexto)
+
+            // 3. PROYECTO, FACULTAD Y ASISTENCIAS (#1A1C1E, 24f, y = 925f)
+            val textoDetalles = "Proyecto: ${certificado.proyectoNombre ?: "UPeU"} | ${certificado.facultadNombre ?: "Facultad"} | Asistencias: ${certificado.totalAsistencias}"
+            canvas.drawText(textoDetalles, centroX, 925f, paintTexto)
+
+            // 4. FECHA ACTUAL EN ESPAÑOL (Color.DKGRAY, 22f, y = 965f)
+            val paintFecha = Paint().apply {
+                color = Color.DKGRAY
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                textSize = 22f
+                textAlign = Paint.Align.CENTER
+                isAntiAlias = true
+            }
             val fechaTexto = "Juliaca, ${obtenerFechaActualEspanol()}"
-            canvas.drawText(fechaTexto, centroX, 865f, paintFecha)
+            canvas.drawText(fechaTexto, centroX, 965f, paintFecha)
 
             pdfDocument.finishPage(newPage)
 
@@ -150,22 +150,22 @@ class CompartidorCertificadoAndroid(private val context: Context) : CompartidorC
             val paintNombre = Paint().apply {
                 color = Color.parseColor("#003B71")
                 typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                textSize = 62f
+                textSize = 52f
                 textAlign = Paint.Align.CENTER
                 isAntiAlias = true
             }
             val nombreCompleto = "${certificado.nombres} ${certificado.apellidoPaterno} ${certificado.apellidoMaterno}".uppercase()
-            canvas.drawText(nombreCompleto, 1754 / 2f, 610f, paintNombre)
+            canvas.drawText(nombreCompleto, 1754 / 2f, 492f, paintNombre)
 
             val paintTexto = Paint().apply {
                 color = Color.parseColor("#1A1C1E")
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-                textSize = 30f
+                textSize = 24f
                 textAlign = Paint.Align.CENTER
                 isAntiAlias = true
             }
-            canvas.drawText("Taller: ${certificado.tallerNombre ?: "Asignado"}", 1754 / 2f, 705f, paintTexto)
-            canvas.drawText("Proyecto: ${certificado.proyectoNombre ?: "UPeU"} | Asistencias: ${certificado.totalAsistencias}", 1754 / 2f, 752f, paintTexto)
+            canvas.drawText("Taller: ${certificado.tallerNombre ?: "Asignado"}", 1754 / 2f, 885f, paintTexto)
+            canvas.drawText("Proyecto: ${certificado.proyectoNombre ?: "UPeU"} | Asistencias: ${certificado.totalAsistencias}", 1754 / 2f, 925f, paintTexto)
 
             pdfDocument.finishPage(newPage)
 

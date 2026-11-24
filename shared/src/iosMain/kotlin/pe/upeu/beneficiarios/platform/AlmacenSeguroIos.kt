@@ -22,7 +22,13 @@ class AlmacenSeguroIos : AlmacenSeguro {
     }
 
     override fun obtenerBaseUrl(): String {
-        return userDefaults.stringForKey("base_url") ?: "http://172.17.26.5:8080"
+        val url = userDefaults.stringForKey("base_url")
+        if (url.isNullOrBlank() || url.contains("172.17.26.5") || url.contains("10.0.2.2")) {
+            val nuevaUrl = "http://172.17.26.62:8080"
+            guardarBaseUrl(nuevaUrl)
+            return nuevaUrl
+        }
+        return url
     }
 
     override fun guardarSesion(sesion: Sesion) {
@@ -38,6 +44,14 @@ class AlmacenSeguroIos : AlmacenSeguro {
         } catch (e: Exception) {
             null
         }
+    }
+
+    override fun guardarModoOscuro(esOscuro: Boolean) {
+        userDefaults.setBool(esOscuro, "modo_oscuro")
+    }
+
+    override fun obtenerModoOscuro(): Boolean {
+        return userDefaults.boolForKey("modo_oscuro")
     }
 
     override fun limpiar() {

@@ -10,12 +10,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.upeu.beneficiarios.domain.error.ApiException
 import pe.upeu.beneficiarios.domain.error.ErrorApi
+import pe.upeu.beneficiarios.domain.error.aMensajeAmigable
 import pe.upeu.beneficiarios.domain.model.Beneficiario
 import pe.upeu.beneficiarios.domain.model.EstadoSync
 import pe.upeu.beneficiarios.domain.model.TallerAsignado
+import pe.upeu.beneficiarios.domain.repository.AlmacenSeguro
 import pe.upeu.beneficiarios.domain.repository.BeneficiarioRepository
 import pe.upeu.beneficiarios.domain.repository.CatalogoRepository
-import pe.upeu.beneficiarios.domain.repository.AlmacenSeguro
 
 data class BeneficiariosState(
     val beneficiarios: List<Beneficiario> = emptyList(),
@@ -131,15 +132,12 @@ class BeneficiariosViewModel(
                 is ErrorApi.Validacion -> {
                     _uiState.update { it.copy(cargando = false, erroresValidacion = err.campos) }
                 }
-                is ErrorApi.SinPermiso -> {
-                    _uiState.update { it.copy(cargando = false, mensajeGeneral = "Sin permiso: ${err.mensaje}") }
-                }
                 else -> {
-                    _uiState.update { it.copy(cargando = false, mensajeGeneral = err.toString()) }
+                    _uiState.update { it.copy(cargando = false, mensajeGeneral = err.aMensajeAmigable()) }
                 }
             }
         } else {
-            _uiState.update { it.copy(cargando = false, mensajeGeneral = ex.message) }
+            _uiState.update { it.copy(cargando = false, mensajeGeneral = ex.aMensajeAmigable()) }
         }
     }
 

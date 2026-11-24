@@ -1,5 +1,6 @@
 package pe.upeu.beneficiarios.presentation.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,16 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import pe.upeu.beneficiarios.PantallaMenu
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
+import pe.upeu.beneficiarios.presentation.theme.RojoPeligro
+import pe.upeu.beneficiarios.presentation.theme.VerdeExito
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 
 @Composable
@@ -51,96 +53,61 @@ fun DashboardScreen(
     val uiState by adminViewModel.uiState.collectAsState()
     val dash = uiState.dashboard
 
-    Scaffold { paddingValues ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp)
         ) {
-            // HEADER CABECERA
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = AzulMarinoUpeu
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Dashboard,
-                        contentDescription = null,
-                        tint = DoradoUpeu,
-                        modifier = Modifier.size(36.dp)
+                item {
+                    TarjetaMetrica(
+                        titulo = "BENEFICIARIOS",
+                        valor = "${dash.totalBeneficiarios}",
+                        icono = Icons.Default.People,
+                        colorAccento = MaterialTheme.colorScheme.primary,
+                        textoBoton = "Ver Alumnos",
+                        onClick = { onNavegar(PantallaMenu.BENEFICIARIOS) }
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Resumen del Sistema",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "Métricas Generales de Beneficiarios UPeU",
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
                 }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-            ) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    item {
-                        TarjetaMetrica(
-                            titulo = "Beneficiarios",
-                            valor = "${dash.totalBeneficiarios}",
-                            icono = Icons.Default.People,
-                            colorIcono = AzulMarinoUpeu,
-                            textoBoton = "Ver Alumnos",
-                            onClick = { onNavegar(PantallaMenu.BENEFICIARIOS) }
-                        )
-                    }
-                    item {
-                        TarjetaMetrica(
-                            titulo = "Proyectos",
-                            valor = "${dash.totalProyectos}",
-                            icono = Icons.AutoMirrored.Filled.Assignment,
-                            colorIcono = DoradoUpeu,
-                            textoBoton = "Ver Proyectos",
-                            onClick = { onNavegar(PantallaMenu.PROYECTOS) }
-                        )
-                    }
-                    item {
-                        TarjetaMetrica(
-                            titulo = "Talleres",
-                            valor = "${dash.totalTalleres}",
-                            icono = Icons.Default.Group,
-                            colorIcono = AzulMarinoUpeu,
-                            textoBoton = "Ver Talleres",
-                            onClick = { onNavegar(PantallaMenu.TALLERES) }
-                        )
-                    }
-                    item {
-                        TarjetaMetrica(
-                            titulo = "Facultades",
-                            valor = "${dash.totalFacultades}",
-                            icono = Icons.Default.AccountBalance,
-                            colorIcono = DoradoUpeu,
-                            textoBoton = "Ver Facultades",
-                            onClick = { onNavegar(PantallaMenu.FACULTADES) }
-                        )
-                    }
+                item {
+                    TarjetaMetrica(
+                        titulo = "PROYECTOS",
+                        valor = "${dash.totalProyectos}",
+                        icono = Icons.AutoMirrored.Filled.Assignment,
+                        colorAccento = VerdeExito,
+                        textoBoton = "Ver Proyectos",
+                        onClick = { onNavegar(PantallaMenu.PROYECTOS) }
+                    )
+                }
+                item {
+                    TarjetaMetrica(
+                        titulo = "TALLERES",
+                        valor = "${dash.totalTalleres}",
+                        icono = Icons.Default.Group,
+                        colorAccento = DoradoUpeu,
+                        textoBoton = "Ver Talleres",
+                        onClick = { onNavegar(PantallaMenu.TALLERES) }
+                    )
+                }
+                item {
+                    TarjetaMetrica(
+                        titulo = "FACULTADES",
+                        valor = "${dash.totalFacultades}",
+                        icono = Icons.Default.AccountBalance,
+                        colorAccento = RojoPeligro,
+                        textoBoton = "Ver Facultades",
+                        onClick = { onNavegar(PantallaMenu.FACULTADES) }
+                    )
                 }
             }
         }
@@ -152,7 +119,7 @@ fun TarjetaMetrica(
     titulo: String,
     valor: String,
     icono: ImageVector,
-    colorIcono: Color,
+    colorAccento: Color,
     textoBoton: String,
     onClick: () -> Unit
 ) {
@@ -160,7 +127,8 @@ fun TarjetaMetrica(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -171,20 +139,21 @@ fun TarjetaMetrica(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = titulo, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(imageVector = icono, contentDescription = null, tint = colorIcono, modifier = Modifier.size(24.dp))
+                Text(text = titulo, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colorAccento)
+                Icon(imageVector = icono, contentDescription = null, tint = colorAccento, modifier = Modifier.size(24.dp))
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = valor, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = AzulMarinoUpeu)
+            Text(text = valor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(
                 onClick = onClick,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(colorAccento))
             ) {
-                Icon(imageVector = icono, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(imageVector = icono, contentDescription = null, tint = colorAccento, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(text = textoBoton, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AzulMarinoUpeu)
+                Text(text = textoBoton, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colorAccento, maxLines = 1, softWrap = false)
             }
         }
     }

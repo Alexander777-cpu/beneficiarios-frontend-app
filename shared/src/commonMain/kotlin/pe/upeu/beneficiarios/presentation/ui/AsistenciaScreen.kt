@@ -1,5 +1,6 @@
 package pe.upeu.beneficiarios.presentation.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,8 +40,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,21 +54,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import pe.upeu.beneficiarios.domain.model.AsistenciaItem
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
+import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
+import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.AsistenciaViewModel
 
 @Composable
 fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var expandirMenuTaller by remember { mutableStateOf(false) }
+    var mostrarReporteConsolidado by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             if (uiState.planilla.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = { viewModel.guardarAsistencia() },
-                    containerColor = AzulMarinoUpeu,
+                    containerColor = VerdeEsmeralda,
                     contentColor = Color.White
                 ) {
                     Row(
@@ -73,7 +82,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Guardar", fontWeight = FontWeight.Bold)
+                        Text("Guardar", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -84,92 +93,89 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp)
         ) {
-            // HEADER CABECERA
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = AzulMarinoUpeu
+            // ACCIONES SUPERIORES (Ver Reporte A ANCHO COMPLETO)
+            Button(
+                onClick = { mostrarReporteConsolidado = true },
+                colors = ButtonDefaults.buttonColors(containerColor = DoradoUpeu),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.EventAvailable,
-                        contentDescription = null,
-                        tint = DoradoUpeu,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(modifier = Modifier.size(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Control de Asistencia",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "Planilla diaria por Taller",
-                            fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-                    Button(
-                        onClick = { viewModel.cargarPlanilla() },
-                        colors = ButtonDefaults.buttonColors(containerColor = DoradoUpeu)
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, tint = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Cargar", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
-                }
+                Icon(Icons.Default.Assessment, contentDescription = null, tint = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Ver Reporte Consolidado", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
             }
 
-            Column(modifier = Modifier.padding(16.dp)) {
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // CONTROLES DE FECHA Y TALLER
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 OutlinedTextField(
                     value = uiState.fecha,
                     onValueChange = { viewModel.actualizarFecha(it) },
-                    label = { Text("Fecha (YYYY-MM-DD)") },
+                    label = { Text("Fecha (dd/mm/aaaa)") },
                     leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.weight(1f),
                     singleLine = true
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text("Seleccionar Taller:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = { expandirMenuTaller = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = uiState.tallerSeleccionado?.nombre ?: "Seleccionar Taller",
-                            color = AzulMarinoUpeu
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = expandirMenuTaller,
-                        onDismissRequest = { expandirMenuTaller = false }
-                    ) {
-                        uiState.talleres.forEach { taller ->
-                            DropdownMenuItem(
-                                text = { Text(taller.nombre) },
-                                onClick = {
-                                    viewModel.seleccionarTaller(taller)
-                                    expandirMenuTaller = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                uiState.mensaje?.let { msg ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = msg, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                Button(
+                    onClick = { viewModel.cargarPlanilla() },
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Cargar", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text("Asignación de Proyecto / Taller *:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { expandirMenuTaller = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val t = uiState.tallerSeleccionado
+                    val tallerTexto = if (t != null) {
+                        "${t.nombre} - ${t.proyectoNombre ?: "Proyecto"} (${t.facultadNombre ?: "Facultad"})"
+                    } else "Seleccione Taller..."
+                    Text(
+                        text = tallerTexto,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = expandirMenuTaller,
+                    onDismissRequest = { expandirMenuTaller = false }
+                ) {
+                    uiState.talleres.forEach { taller ->
+                        DropdownMenuItem(
+                            text = { Text("${taller.nombre} - ${taller.proyectoNombre ?: "Proyecto"} (${taller.facultadNombre ?: "Facultad"})", fontSize = 12.sp) },
+                            onClick = {
+                                viewModel.seleccionarTaller(taller)
+                                expandirMenuTaller = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            uiState.mensaje?.let { msg ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = msg, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             if (uiState.cargando) {
                 Box(
@@ -187,14 +193,13 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("No hay beneficiarios en la planilla para este taller", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("No hay beneficiarios cargados para este taller", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 16.dp),
+                        .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(uiState.planilla, key = { it.beneficiarioId }) { item ->
@@ -202,33 +207,51 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(16.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
                                         text = "${item.nombres} ${item.apellidos}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
-                                        color = AzulMarinoUpeu
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    Text(
-                                        text = "Tipo: ${item.tipoBeneficiario} | Asistencias: ${item.totalAsistenciasHistoricas}",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Presencia de Hoy:", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Checkbox(
+                                            checked = item.asistio,
+                                            onCheckedChange = { viewModel.toggleAsistencia(item.beneficiarioId) },
+                                            colors = CheckboxDefaults.colors(checkedColor = VerdeEsmeralda)
+                                        )
+                                    }
                                 }
 
-                                Checkbox(
-                                    checked = item.asistio,
-                                    onCheckedChange = { viewModel.toggleAsistencia(item.beneficiarioId) },
-                                    colors = CheckboxDefaults.colors(checkedColor = AzulMarinoUpeu)
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = "Taller: ${item.tallerNombre ?: "N/A"} | Proyecto: ${item.proyectoNombre ?: "N/A"} (${item.facultadNombre ?: "UPeU"})",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                Text(
+                                    text = "Total Asistencias Acumuladas: ${item.totalAsistenciasHistoricas}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = VerdeEsmeralda
                                 )
                             }
                         }
@@ -237,4 +260,99 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
             }
         }
     }
+
+    if (mostrarReporteConsolidado) {
+        DialogoReporteConsolidadoAsistencia(
+            planilla = uiState.planilla,
+            onDismiss = { mostrarReporteConsolidado = false }
+        )
+    }
+}
+
+@Composable
+fun DialogoReporteConsolidadoAsistencia(
+    planilla: List<AsistenciaItem>,
+    onDismiss: () -> Unit
+) {
+    var filtroBusqueda by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Reporte Consolidado de Asistencias", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(400.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OutlinedButton(onClick = { }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.TableChart, contentDescription = null, tint = VerdeEsmeralda, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text("Excel", fontSize = 10.sp, color = VerdeEsmeralda, maxLines = 1, softWrap = false)
+                    }
+                    OutlinedButton(onClick = { }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = RojoCarmesi, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text("PDF", fontSize = 10.sp, color = RojoCarmesi, maxLines = 1, softWrap = false)
+                    }
+                    Button(
+                        onClick = { filtroBusqueda = "" },
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Limpiar", fontSize = 10.sp, maxLines = 1, softWrap = false)
+                    }
+                }
+
+                OutlinedTextField(
+                    value = filtroBusqueda,
+                    onValueChange = { filtroBusqueda = it },
+                    label = { Text("Filtrar por participante...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(
+                        planilla.filter {
+                            filtroBusqueda.isBlank() ||
+                                    it.nombres.contains(filtroBusqueda, ignoreCase = true) ||
+                                    it.apellidos.contains(filtroBusqueda, ignoreCase = true) ||
+                                    (it.tallerNombre?.contains(filtroBusqueda, ignoreCase = true) == true)
+                        },
+                        key = { it.beneficiarioId }
+                    ) { item ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("${item.nombres} ${item.apellidos}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Tipo: ${item.tipoBeneficiario} | Taller: ${item.tallerNombre ?: "N/A"}", fontSize = 11.sp)
+                                Text("Proyecto: ${item.proyectoNombre ?: "N/A"} (${item.facultadNombre ?: "N/A"})", fontSize = 11.sp)
+                                Text("Total Asistencias Acumuladas: ${item.totalAsistenciasHistoricas}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = VerdeEsmeralda)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)) {
+                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Salir", maxLines = 1, softWrap = false)
+            }
+        }
+    )
 }

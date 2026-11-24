@@ -41,7 +41,13 @@ class AlmacenSeguroAndroid(private val context: Context) : AlmacenSeguro {
     }
 
     override fun obtenerBaseUrl(): String {
-        return runCatching { prefs.getString("base_url", null) }.getOrNull() ?: "http://172.17.26.5:8080"
+        val url = runCatching { prefs.getString("base_url", null) }.getOrNull()
+        if (url.isNullOrBlank() || url.contains("172.17.26.5") || url.contains("10.0.2.2")) {
+            val nuevaUrl = "http://172.17.26.62:8080"
+            guardarBaseUrl(nuevaUrl)
+            return nuevaUrl
+        }
+        return url
     }
 
     override fun guardarSesion(sesion: Sesion) {
@@ -57,6 +63,14 @@ class AlmacenSeguroAndroid(private val context: Context) : AlmacenSeguro {
             val jsonString = prefs.getString("sesion_usuario", null) ?: return null
             json.decodeFromString(Sesion.serializer(), jsonString)
         }.getOrNull()
+    }
+
+    override fun guardarModoOscuro(esOscuro: Boolean) {
+        runCatching { prefs.edit().putBoolean("modo_oscuro", esOscuro).apply() }
+    }
+
+    override fun obtenerModoOscuro(): Boolean {
+        return runCatching { prefs.getBoolean("modo_oscuro", false) }.getOrDefault(false)
     }
 
     override fun limpiar() {

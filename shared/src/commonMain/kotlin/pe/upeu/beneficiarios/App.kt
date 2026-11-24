@@ -1,28 +1,35 @@
 package pe.upeu.beneficiarios
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,7 +41,10 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -53,7 +63,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import pe.upeu.beneficiarios.domain.repository.AlmacenSeguro
 import pe.upeu.beneficiarios.platform.obtenerInfoDispositivo
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
@@ -61,16 +73,17 @@ import pe.upeu.beneficiarios.presentation.theme.UpeuTheme
 import pe.upeu.beneficiarios.presentation.ui.AsistenciaScreen
 import pe.upeu.beneficiarios.presentation.ui.AuditoriaScreen
 import pe.upeu.beneficiarios.presentation.ui.BeneficiariosScreen
-import pe.upeu.beneficiarios.presentation.ui.CatalogoScreen
 import pe.upeu.beneficiarios.presentation.ui.CertificadosScreen
 import pe.upeu.beneficiarios.presentation.ui.DashboardScreen
+import pe.upeu.beneficiarios.presentation.ui.FacultadesScreen
 import pe.upeu.beneficiarios.presentation.ui.LoginScreen
+import pe.upeu.beneficiarios.presentation.ui.ProyectosScreen
+import pe.upeu.beneficiarios.presentation.ui.TalleresScreen
 import pe.upeu.beneficiarios.presentation.ui.UsuariosScreen
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.AsistenciaViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.AuthViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.BeneficiariosViewModel
-import pe.upeu.beneficiarios.presentation.viewmodel.CatalogoViewModel
 import pe.upeu.beneficiarios.presentation.viewmodel.CertificadosViewModel
 
 enum class PantallaMenu {
@@ -88,7 +101,10 @@ enum class PantallaMenu {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App() {
-    UpeuTheme {
+    val almacenSeguro: AlmacenSeguro = koinInject()
+    var esModoOscuro by remember { mutableStateOf(almacenSeguro.obtenerModoOscuro()) }
+
+    UpeuTheme(darkTheme = esModoOscuro) {
         val authViewModel: AuthViewModel = koinViewModel()
         val authState by authViewModel.uiState.collectAsState()
 
@@ -100,10 +116,10 @@ fun App() {
             val beneficiariosViewModel: BeneficiariosViewModel = koinViewModel()
             val asistenciaViewModel: AsistenciaViewModel = koinViewModel()
             val certificadosViewModel: CertificadosViewModel = koinViewModel()
-            val catalogoViewModel: CatalogoViewModel = koinViewModel()
             val adminViewModel: AdminViewModel = koinViewModel()
 
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+            val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
 
             val pantallaInicial = when {
@@ -113,6 +129,8 @@ fun App() {
             }
 
             var pantallaSeleccionada by remember { mutableStateOf(pantallaInicial) }
+            var filtroFacultadId by remember { mutableStateOf<Long?>(null) }
+            var filtroProyectoId by remember { mutableStateOf<Long?>(null) }
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -173,7 +191,7 @@ fun App() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // OPCIONES NAVEGACIÓN SEGÚN PARIDAD FUNCIONAL WEB
+                        // NAVEGACIÓN INDEPENDIENTE POR MÓDULOS Y ROL
                         if (sesion.esSuperAdmin) {
                             NavigationDrawerItem(
                                 label = { Text("Dashboard") },
@@ -191,6 +209,7 @@ fun App() {
                                 icon = { Icon(Icons.Default.AccountBalance, contentDescription = null) },
                                 selected = pantallaSeleccionada == PantallaMenu.FACULTADES,
                                 onClick = {
+                                    filtroFacultadId = null
                                     pantallaSeleccionada = PantallaMenu.FACULTADES
                                     scope.launch { drawerState.close() }
                                 },
@@ -201,9 +220,10 @@ fun App() {
                         if (sesion.esSuperAdmin || sesion.esLiderDocente) {
                             NavigationDrawerItem(
                                 label = { Text("Proyectos") },
-                                icon = { Icon(Icons.Default.Assignment, contentDescription = null) },
+                                icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null) },
                                 selected = pantallaSeleccionada == PantallaMenu.PROYECTOS,
                                 onClick = {
+                                    filtroProyectoId = null
                                     pantallaSeleccionada = PantallaMenu.PROYECTOS
                                     scope.launch { drawerState.close() }
                                 },
@@ -285,11 +305,51 @@ fun App() {
 
                         HorizontalDivider()
 
+                        // SWITCH MODO OSCURO EN MENÚ LATERAL
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = if (esModoOscuro) Icons.Default.DarkMode else Icons.Default.LightMode,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (esModoOscuro) "Modo Oscuro" else "Modo Claro",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Switch(
+                                    checked = esModoOscuro,
+                                    onCheckedChange = { nuevo ->
+                                        esModoOscuro = nuevo
+                                        almacenSeguro.guardarModoOscuro(nuevo)
+                                    }
+                                )
+                            }
+                        }
+
                         // FOOTER DISPOSITIVO Y BOTÓN SALIR
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp)
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Text(
                                 text = "Dispositivo: ${obtenerInfoDispositivo()}",
@@ -297,7 +357,7 @@ fun App() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             NavigationDrawerItem(
                                 label = { Text("Salir", color = Color(0xFFDC3545), fontWeight = FontWeight.Bold) },
@@ -313,27 +373,59 @@ fun App() {
                 }
             ) {
                 Scaffold(
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
                         TopAppBar(
                             title = {
-                                Text(
-                                    text = when (pantallaSeleccionada) {
-                                        PantallaMenu.DASHBOARD -> "Dashboard"
-                                        PantallaMenu.FACULTADES -> "Facultades"
-                                        PantallaMenu.PROYECTOS -> "Proyectos"
-                                        PantallaMenu.TALLERES -> "Talleres"
-                                        PantallaMenu.BENEFICIARIOS -> "Beneficiarios"
-                                        PantallaMenu.ASISTENCIA -> "Asistencias"
-                                        PantallaMenu.CERTIFICADOS -> "Certificados"
-                                        PantallaMenu.USUARIOS -> "Usuarios"
-                                        PantallaMenu.AUDITORIA -> "Auditoría"
-                                    },
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column {
+                                    Text(
+                                        text = when (pantallaSeleccionada) {
+                                            PantallaMenu.DASHBOARD -> "Dashboard"
+                                            PantallaMenu.FACULTADES -> "Facultades"
+                                            PantallaMenu.PROYECTOS -> "Proyectos"
+                                            PantallaMenu.TALLERES -> "Talleres"
+                                            PantallaMenu.BENEFICIARIOS -> "Beneficiarios"
+                                            PantallaMenu.ASISTENCIA -> "Asistencia"
+                                            PantallaMenu.CERTIFICADOS -> "Certificados"
+                                            PantallaMenu.USUARIOS -> "Usuarios"
+                                            PantallaMenu.AUDITORIA -> "Auditoría"
+                                        },
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = when (pantallaSeleccionada) {
+                                            PantallaMenu.DASHBOARD -> "Panel de Resumen General SGB"
+                                            PantallaMenu.FACULTADES -> "Gestión de Facultades UPeU"
+                                            PantallaMenu.PROYECTOS -> "Proyectos de Responsabilidad Social UPeU"
+                                            PantallaMenu.TALLERES -> "Catálogo de Talleres por Proyecto y Facultad"
+                                            PantallaMenu.BENEFICIARIOS -> "Registro y Control de Participantes"
+                                            PantallaMenu.ASISTENCIA -> "Registro y Control Diario de Clases"
+                                            PantallaMenu.CERTIFICADOS -> "Emisión de Certificados de Reconocimiento"
+                                            PantallaMenu.USUARIOS -> "Administración de Roles y Sedes"
+                                            PantallaMenu.AUDITORIA -> "Registro Inmutable de Movimientos"
+                                        },
+                                        fontSize = 11.sp,
+                                        color = Color(0xFFFDE68A)
+                                    )
+                                }
                             },
                             navigationIcon = {
                                 IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                    Icon(Icons.Default.Menu, contentDescription = "Menú")
+                                    Icon(Icons.Default.Menu, contentDescription = "Menú", tint = Color.White)
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = {
+                                    esModoOscuro = !esModoOscuro
+                                    almacenSeguro.guardarModoOscuro(esModoOscuro)
+                                }) {
+                                    Icon(
+                                        imageVector = if (esModoOscuro) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                        contentDescription = "Cambiar Tema",
+                                        tint = Color.White
+                                    )
                                 }
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
@@ -354,8 +446,29 @@ fun App() {
                                 adminViewModel = adminViewModel,
                                 onNavegar = { pantallaSeleccionada = it }
                             )
-                            PantallaMenu.FACULTADES, PantallaMenu.PROYECTOS, PantallaMenu.TALLERES -> CatalogoScreen(
-                                viewModel = catalogoViewModel
+                            PantallaMenu.FACULTADES -> FacultadesScreen(
+                                adminViewModel = adminViewModel,
+                                onNavegarAProyectos = { facId ->
+                                    filtroFacultadId = facId
+                                    pantallaSeleccionada = PantallaMenu.PROYECTOS
+                                }
+                            )
+                            PantallaMenu.PROYECTOS -> ProyectosScreen(
+                                adminViewModel = adminViewModel,
+                                sesion = sesion,
+                                filtroFacultadId = filtroFacultadId,
+                                onNavegarATalleres = { proyId ->
+                                    filtroProyectoId = proyId
+                                    pantallaSeleccionada = PantallaMenu.TALLERES
+                                }
+                            )
+                            PantallaMenu.TALLERES -> TalleresScreen(
+                                adminViewModel = adminViewModel,
+                                sesion = sesion,
+                                filtroProyectoId = filtroProyectoId,
+                                onNavegarABeneficiarios = { _ ->
+                                    pantallaSeleccionada = PantallaMenu.BENEFICIARIOS
+                                }
                             )
                             PantallaMenu.BENEFICIARIOS -> BeneficiariosScreen(
                                 viewModel = beneficiariosViewModel,

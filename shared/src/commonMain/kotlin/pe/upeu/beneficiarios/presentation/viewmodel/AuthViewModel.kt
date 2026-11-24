@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pe.upeu.beneficiarios.domain.error.ApiException
+import pe.upeu.beneficiarios.domain.error.aMensajeAmigable
 import pe.upeu.beneficiarios.domain.model.Sesion
 import pe.upeu.beneficiarios.domain.repository.AlmacenSeguro
 import pe.upeu.beneficiarios.domain.repository.AuthRepository
@@ -15,7 +15,7 @@ data class AuthState(
     val cargando: Boolean = false,
     val sesion: Sesion? = null,
     val error: String? = null,
-    val baseUrl: String = "http://10.0.2.2:8080"
+    val baseUrl: String = "http://172.17.26.62:8080"
 )
 
 class AuthViewModel(
@@ -46,9 +46,7 @@ class AuthViewModel(
             res.onSuccess { sesion ->
                 _uiState.update { it.copy(cargando = false, sesion = sesion, error = null) }
             }.onFailure { ex ->
-                val errorMsg = if (ex is ApiException) {
-                    ex.error.toString()
-                } else ex.message ?: "Error al iniciar sesión"
+                val errorMsg = ex.aMensajeAmigable()
                 _uiState.update { it.copy(cargando = false, error = errorMsg) }
             }
         }

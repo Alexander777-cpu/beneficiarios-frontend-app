@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.upeu.beneficiarios.domain.model.AuditoriaItem
@@ -13,6 +14,7 @@ import pe.upeu.beneficiarios.domain.model.Proyecto
 import pe.upeu.beneficiarios.domain.model.TallerAsignado
 import pe.upeu.beneficiarios.domain.model.UsuarioItem
 import pe.upeu.beneficiarios.domain.repository.AdminRepository
+import pe.upeu.beneficiarios.domain.repository.BeneficiarioRepository
 import pe.upeu.beneficiarios.domain.repository.CatalogoRepository
 
 data class AdminState(
@@ -28,25 +30,41 @@ data class AdminState(
 
 class AdminViewModel(
     private val adminRepository: AdminRepository,
-    private val catalogoRepository: CatalogoRepository
+    private val catalogoRepository: CatalogoRepository,
+    private val beneficiarioRepository: BeneficiarioRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AdminState())
     val uiState = _uiState.asStateFlow()
 
     init {
-        cargarDashboard()
         cargarCatalogo()
+        cargarDashboard()
     }
 
     fun cargarDashboard() {
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true) }
-            val res = adminRepository.obtenerDashboard()
-            res.onSuccess { data ->
-                _uiState.update { it.copy(cargando = false, dashboard = data) }
-            }.onFailure {
-                _uiState.update { it.copy(cargando = false) }
+            val facs = catalogoRepository.listarFacultades().getOrDefault(emptyList())
+            val proys = catalogoRepository.listarProyectos().getOrDefault(emptyList())
+            val tals = catalogoRepository.listarTalleres().getOrDefault(emptyList())
+            val benes = beneficiarioRepository.observarBeneficiarios().firstOrNull() ?: emptyList()
+
+            val dash = DashboardResumen(
+                totalBeneficiarios = benes.size.toLong(),
+                totalProyectos = proys.size.toLong(),
+                totalTalleres = tals.size.toLong(),
+                totalFacultades = facs.size.toLong()
+            )
+
+            _uiState.update {
+                it.copy(
+                    cargando = false,
+                    dashboard = dash,
+                    facultades = facs,
+                    proyectos = proys,
+                    talleres = tals
+                )
             }
         }
     }
@@ -119,42 +137,42 @@ class AdminViewModel(
     fun guardarFacultad(facultad: Facultad) {
         viewModelScope.launch {
             adminRepository.guardarFacultad(facultad)
-            cargarCatalogo()
+            cargarDashboard()
         }
     }
 
     fun eliminarFacultad(id: Long) {
         viewModelScope.launch {
             adminRepository.eliminarFacultad(id)
-            cargarCatalogo()
+            cargarDashboard()
         }
     }
 
     fun guardarProyecto(proyecto: Proyecto) {
         viewModelScope.launch {
             adminRepository.guardarProyecto(proyecto)
-            cargarCatalogo()
+            cargarDashboard()
         }
     }
 
     fun eliminarProyecto(id: Long) {
         viewModelScope.launch {
             adminRepository.eliminarProyecto(id)
-            cargarCatalogo()
+            cargarDashboard()
         }
     }
 
     fun guardarTaller(taller: TallerAsignado) {
         viewModelScope.launch {
             adminRepository.guardarTaller(taller)
-            cargarCatalogo()
+            cargarDashboard()
         }
     }
 
     fun eliminarTaller(id: Long) {
         viewModelScope.launch {
             adminRepository.eliminarTaller(id)
-            cargarCatalogo()
+            cargarDashboard()
         }
     }
 

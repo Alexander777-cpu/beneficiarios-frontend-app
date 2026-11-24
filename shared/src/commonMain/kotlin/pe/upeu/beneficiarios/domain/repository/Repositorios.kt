@@ -20,6 +20,8 @@ interface AlmacenSeguro {
     fun obtenerBaseUrl(): String
     fun guardarSesion(sesion: Sesion)
     fun obtenerSesion(): Sesion?
+    fun guardarModoOscuro(esOscuro: Boolean)
+    fun obtenerModoOscuro(): Boolean
     fun limpiar()
 }
 

@@ -11,10 +11,25 @@ val AzulMarinoUpeu = Color(0xFF003B71)
 val AzulProfundoUpeu = Color(0xFF002447)
 val AzulSuaveUpeu = Color(0xFFD6E4F5)
 val DoradoUpeu = Color(0xFFE5A823)
-val FondoClaro = Color(0xFFF5F7FA)
+val FondoClaro = Color(0xFFF4F6F9)
 val BlancoSurface = Color(0xFFFFFFFF)
-val VerdeExito = Color(0xFF198754)
-val RojoError = Color(0xFFDC3545)
+val VerdeEsmeralda = Color(0xFF15803D)
+val AmbarSuave = Color(0xFFD97706)
+val RojoCarmesi = Color(0xFFDC2626)
+val CianAzul = Color(0xFF0284C7)
+val BordeGris = Color(0xFFE2E8F0)
+
+// Dark Mode UPeU Colors
+val FondoOscuroNoche = Color(0xFF0B1320)
+val SuperficieOscura = Color(0xFF152238)
+val BordeOscuro = Color(0xFF334155)
+val TextoClaroOscuro = Color(0xFFFFFFFF)
+val AzulAdaptadoOscuro = Color(0xFF60A5FA)
+val DoradoAdaptadoOscuro = Color(0xFFFBBF24)
+
+val VerdeExito = VerdeEsmeralda
+val RojoPeligro = RojoCarmesi
+val AmbarEdicion = AmbarSuave
 
 private val LightColorScheme = lightColorScheme(
     primary = AzulMarinoUpeu,
@@ -24,26 +39,30 @@ private val LightColorScheme = lightColorScheme(
     secondary = DoradoUpeu,
     onSecondary = Color.Black,
     background = FondoClaro,
-    onBackground = Color(0xFF1C1B1F),
+    onBackground = Color(0xFF0F172A),
     surface = BlancoSurface,
-    onSurface = Color(0xFF1C1B1F),
-    error = RojoError,
+    onSurface = Color(0xFF0F172A),
+    onSurfaceVariant = Color(0xFF334155),
+    outlineVariant = Color(0xFFCBD5E1),
+    error = RojoCarmesi,
     onError = Color.White
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF8BB8F5),
-    onPrimary = AzulProfundoUpeu,
-    primaryContainer = AzulMarinoUpeu,
-    onPrimaryContainer = AzulSuaveUpeu,
-    secondary = DoradoUpeu,
+    primary = AzulAdaptadoOscuro,
+    onPrimary = Color.White,
+    primaryContainer = SuperficieOscura,
+    onPrimaryContainer = TextoClaroOscuro,
+    secondary = DoradoAdaptadoOscuro,
     onSecondary = Color.Black,
-    background = Color(0xFF121212),
-    onBackground = Color(0xFFE6E1E5),
-    surface = Color(0xFF1E1E1E),
-    onSurface = Color(0xFFE6E1E5),
-    error = Color(0xFFF2B8B5),
-    onError = Color(0xFF601410)
+    background = FondoOscuroNoche,
+    onBackground = TextoClaroOscuro,
+    surface = SuperficieOscura,
+    onSurface = TextoClaroOscuro,
+    onSurfaceVariant = Color(0xFFCBD5E1),
+    outlineVariant = BordeOscuro,
+    error = Color(0xFFF87171),
+    onError = Color.White
 )
 
 @Composable

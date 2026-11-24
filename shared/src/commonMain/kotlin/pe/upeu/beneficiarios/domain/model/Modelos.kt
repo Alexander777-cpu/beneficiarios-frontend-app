@@ -67,7 +67,9 @@ data class UsuarioItem(
     val username: String,
     val nombreCompleto: String,
     val rol: String,
+    val facultadId: Long? = null,
     val facultadNombre: String? = null,
+    val proyectoId: Long? = null,
     val proyectoNombre: String? = null,
     val activo: Boolean = true
 )

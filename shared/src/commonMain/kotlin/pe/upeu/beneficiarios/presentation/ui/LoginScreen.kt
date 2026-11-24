@@ -14,9 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -80,6 +81,7 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // ÍCONO DORADO DE GRUPO/PERSONAS EN CÍRCULO AZUL
                 Box(
                     modifier = Modifier
                         .size(80.dp)
@@ -87,28 +89,32 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.School,
-                        contentDescription = "Logo UPeU",
+                        imageVector = Icons.Default.Groups,
+                        contentDescription = "Ícono SGB Beneficiarios",
                         tint = DoradoUpeu,
-                        modifier = Modifier.size(46.dp)
+                        modifier = Modifier.size(44.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // TÍTULO PRINCIPAL Y SUBTÍTULO (SIN NOMBRE DE UNIVERSIDAD)
                 Text(
-                    text = "Universidad Peruana Unión",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "SGB",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = AzulMarinoUpeu,
                     textAlign = TextAlign.Center
                 )
 
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text(
-                    text = "BeneficiariosMobil",
-                    fontSize = 13.sp,
+                    text = "Sistema de Gestión de Beneficiarios",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -142,14 +148,34 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                     )
                 )
 
+                // TARJETA DE ALERTA LIMPIA Y AMIGABLE
                 uiState.error?.let { err ->
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = err,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center
-                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = "Advertencia",
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = err,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))

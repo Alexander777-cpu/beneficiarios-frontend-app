@@ -50,9 +50,33 @@ class AdminRepositoryImpl(
                 }
             } catch (e: Exception) {
                 listOf(
-                    UsuarioItem(1, "admin", "Administrador General", "SUPER_ADMIN", "Global", "Global", true),
-                    UsuarioItem(2, "docente_fia", "Docente Lider FIA", "LIDER_DOCENTE", "FIA", "Proyecto Agro", true),
-                    UsuarioItem(3, "estudiante1", "Estudiante Lider FCS", "LIDER_ESTUDIANTE", "FCS", "Proyecto Salud", true)
+                    UsuarioItem(
+                        id = 1,
+                        username = "admin",
+                        nombreCompleto = "Administrador General",
+                        rol = "SUPER_ADMIN",
+                        facultadNombre = "Global",
+                        proyectoNombre = "Global",
+                        activo = true
+                    ),
+                    UsuarioItem(
+                        id = 2,
+                        username = "docente_fia",
+                        nombreCompleto = "Docente Lider FIA",
+                        rol = "LIDER_DOCENTE",
+                        facultadNombre = "FIA",
+                        proyectoNombre = "Proyecto Agro",
+                        activo = true
+                    ),
+                    UsuarioItem(
+                        id = 3,
+                        username = "estudiante1",
+                        nombreCompleto = "Estudiante Lider FCS",
+                        rol = "LIDER_ESTUDIANTE",
+                        facultadNombre = "FCS",
+                        proyectoNombre = "Proyecto Salud",
+                        activo = true
+                    )
                 )
             }
         }
