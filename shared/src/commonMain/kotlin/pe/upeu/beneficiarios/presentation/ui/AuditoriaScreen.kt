@@ -26,14 +26,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,18 +42,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.koin.compose.koinInject
+import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 import pe.upeu.beneficiarios.presentation.theme.AmbarEdicion
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
-import pe.upeu.beneficiarios.presentation.theme.RojoPeligro
-import pe.upeu.beneficiarios.presentation.theme.VerdeExito
+import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
+import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuditoriaScreen(adminViewModel: AdminViewModel) {
     val uiState by adminViewModel.uiState.collectAsState()
+    val compartidor: CompartidorCertificado = koinInject()
+
     var busqueda by remember { mutableStateOf("") }
     var fechaFiltro by remember { mutableStateOf("") }
 
@@ -62,38 +67,50 @@ fun AuditoriaScreen(adminViewModel: AdminViewModel) {
         adminViewModel.cargarAuditoria()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
+    PullToRefreshBox(
+        isRefreshing = uiState.cargando,
+        onRefresh = { adminViewModel.cargarAuditoria() },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
-            // ACCIONES SUPERIORES (Excel, PDF, Movimientos por Día)
+            // ACCIONES SUPERIORES (Excel, PDF, Cargar) CON COLORES SÓLIDOS
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
-                    onClick = { /* Exportar Excel */ },
+                Button(
+                    onClick = {
+                        val cabeceras = listOf("ID", "Fecha/Hora", "Usuario Responsable", "Acción", "Módulo", "Detalle")
+                        val filas = uiState.auditoria.map { listOf("${it.id}", it.fechaHora, "@${it.usuarioResponsable}", it.accion, it.modulo, it.detalle) }
+                        compartidor.exportarExcelCsv("Auditoria", cabeceras, filas)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = VerdeExito, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("Excel", fontSize = 11.sp, color = VerdeExito, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Excel", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
-                OutlinedButton(
-                    onClick = { /* Exportar PDF */ },
+                Button(
+                    onClick = {
+                        val cabeceras = listOf("Fecha/Hora", "Usuario Responsable", "Acción", "Módulo", "Detalle")
+                        val filas = uiState.auditoria.map { listOf(it.fechaHora, "@${it.usuarioResponsable}", it.accion, it.modulo, it.detalle) }
+                        compartidor.exportarPdfTabla("Auditoria", cabeceras, filas)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = RojoPeligro, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("PDF", fontSize = 11.sp, color = RojoPeligro, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("PDF", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 Button(
@@ -101,13 +118,13 @@ fun AuditoriaScreen(adminViewModel: AdminViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
                     modifier = Modifier.weight(1.2f)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Cargar", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Cargar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // FILTROS DE BÚSQUEDA Y FECHA
             Column(
@@ -149,35 +166,38 @@ fun AuditoriaScreen(adminViewModel: AdminViewModel) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            if (uiState.cargando) {
+            val listaFiltrada = uiState.auditoria.filter { item ->
+                val coincideBusqueda = busqueda.isBlank() ||
+                        item.usuarioResponsable.contains(busqueda, ignoreCase = true) ||
+                        item.accion.contains(busqueda, ignoreCase = true) ||
+                        item.modulo.contains(busqueda, ignoreCase = true) ||
+                        item.detalle.contains(busqueda, ignoreCase = true)
+
+                val coincideFecha = fechaFiltro.isBlank() || item.fechaHora.contains(fechaFiltro)
+
+                coincideBusqueda && coincideFecha
+            }
+
+            if (listaFiltrada.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AzulMarinoUpeu)
+                    Text(
+                        text = "No hay registros en la bitácora de auditoría",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
-                val listaFiltrada = uiState.auditoria.filter { item ->
-                    val coincideBusqueda = busqueda.isBlank() ||
-                            item.usuarioResponsable.contains(busqueda, ignoreCase = true) ||
-                            item.accion.contains(busqueda, ignoreCase = true) ||
-                            item.modulo.contains(busqueda, ignoreCase = true) ||
-                            item.detalle.contains(busqueda, ignoreCase = true)
-
-                    val coincideFecha = fechaFiltro.isBlank() || item.fechaHora.contains(fechaFiltro)
-
-                    coincideBusqueda && coincideFecha
-                }
-
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(listaFiltrada, key = { it.id }) { item ->
                         Card(
@@ -187,16 +207,16 @@ fun AuditoriaScreen(adminViewModel: AdminViewModel) {
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.padding(14.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     val colorAccion = when (item.accion.uppercase()) {
-                                        "CREO", "AGREGO" -> VerdeExito
+                                        "CREO", "AGREGO" -> VerdeEsmeralda
                                         "EDITO", "MODIFICO" -> AmbarEdicion
-                                        "ELIMINO", "VACIO" -> RojoPeligro
+                                        "ELIMINO", "VACIO" -> RojoCarmesi
                                         else -> AzulMarinoUpeu
                                     }
 

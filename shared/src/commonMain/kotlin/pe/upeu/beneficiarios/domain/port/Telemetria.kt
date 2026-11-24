@@ -1,0 +1,6 @@
+package pe.upeu.beneficiarios.domain.port
+
+interface Telemetria {
+    fun registrarError(error: Throwable, contexto: Map<String, String> = emptyMap())
+    fun registrarEvento(nombre: String, datos: Map<String, String> = emptyMap())
+}

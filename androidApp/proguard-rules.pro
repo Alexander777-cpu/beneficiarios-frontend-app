@@ -1,21 +1,23 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Reglas de ProGuard / R8 para BeneficiariosMobil (Release)
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preservar atributos de serialización y anotaciones
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preservar clases DTOs con @Serializable
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable *;
+    @kotlinx.serialization.Serializer *;
+}
+-keep class kotlinx.serialization.** { *; }
+-keep class pe.upeu.beneficiarios.domain.model.** { *; }
+-keep class pe.upeu.beneficiarios.db.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Preservar inyección de dependencias Koin
+-keep class pe.upeu.beneficiarios.di.** { *; }
+-keepclassmembers class pe.upeu.beneficiarios.presentation.viewmodel.** { *; }
+
+# Preservar clientes Ktor
+-keep class io.ktor.** { *; }
+
+# Preservar runtime de SQLDelight
+-keep class app.cash.sqldelight.** { *; }

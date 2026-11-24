@@ -28,13 +28,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +54,7 @@ import pe.upeu.beneficiarios.presentation.theme.CianAzul
 import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FacultadesScreen(
     adminViewModel: AdminViewModel,
@@ -65,17 +67,19 @@ fun FacultadesScreen(
     var facultadEdicion by remember { mutableStateOf<Facultad?>(null) }
     var mostrarConfirmarVaciar by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
+    PullToRefreshBox(
+        isRefreshing = uiState.cargando,
+        onRefresh = { adminViewModel.cargarDashboard() },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
-            // ACCIONES SUPERIORES (+ Nueva Facultad, Vaciar Todo)
+            // ACCIONES SUPERIORES (Nueva Facultad, Vaciar Todo) SIN SIMBOLO '+' DUPLICADO EN TEXTO
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -89,9 +93,9 @@ fun FacultadesScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("+ Nueva Facultad", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Nueva Facultad", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 Button(
@@ -99,9 +103,9 @@ fun FacultadesScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Vaciar Todo", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Vaciar Todo", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
 
@@ -119,17 +123,21 @@ fun FacultadesScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (uiState.cargando) {
+            val listaFiltrada = uiState.facultades.filter { busqueda.isBlank() || it.nombre.contains(busqueda, ignoreCase = true) }
+
+            if (listaFiltrada.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AzulMarinoUpeu)
+                    Text(
+                        text = "No hay facultades registradas en el sistema",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
-                val listaFiltrada = uiState.facultades.filter { busqueda.isBlank() || it.nombre.contains(busqueda, ignoreCase = true) }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -145,7 +153,6 @@ fun FacultadesScreen(
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                // LÍNEA 1: NOMBRE COMPLETO EN UNA SOLA LÍNEA
                                 Text(
                                     text = fac.nombre,
                                     fontWeight = FontWeight.Bold,
@@ -156,7 +163,6 @@ fun FacultadesScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // LÍNEA 2: FILA DE BOTONES
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End,
@@ -268,7 +274,7 @@ fun DialogoFacultadForm(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Guardar", maxLines = 1, softWrap = false)
+                    Text(if (facultadInicial == null) "Guardar" else "Actualizar", maxLines = 1, softWrap = false)
                 }
             }
         },

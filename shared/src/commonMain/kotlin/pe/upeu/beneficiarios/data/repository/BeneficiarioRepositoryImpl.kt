@@ -23,6 +23,7 @@ import pe.upeu.beneficiarios.data.remote.ejecutarLlamada
 import pe.upeu.beneficiarios.db.BeneficiariosDb
 import pe.upeu.beneficiarios.db.Beneficiario_local
 import pe.upeu.beneficiarios.domain.error.ApiException
+import pe.upeu.beneficiarios.domain.error.ErrorApi
 import pe.upeu.beneficiarios.domain.model.Beneficiario
 import pe.upeu.beneficiarios.domain.model.EstadoSync
 import pe.upeu.beneficiarios.domain.repository.AlmacenSeguro
@@ -94,7 +95,9 @@ class BeneficiarioRepositoryImpl(
                     fecha_registro = responseDto.fechaRegistro,
                     pendiente = 0,
                     intentos_sync = 0,
-                    error_sync = null
+                    error_sync = null,
+                    actualizado_en = 0L,
+                    estado_sync = "SINCRONIZADO"
                 )
             } catch (e: Exception) {
                 val idNegativo = dbQueries.obtenerMinIdNegativo().executeAsOne()
@@ -121,7 +124,9 @@ class BeneficiarioRepositoryImpl(
                     fecha_registro = null,
                     pendiente = 1,
                     intentos_sync = 0,
-                    error_sync = e.message
+                    error_sync = e.message,
+                    actualizado_en = 0L,
+                    estado_sync = "PENDIENTE"
                 )
             }
             actualizarEstadoSync()
@@ -169,7 +174,9 @@ class BeneficiarioRepositoryImpl(
                         fecha_registro = responseDto.fechaRegistro,
                         pendiente = 0,
                         intentos_sync = 0,
-                        error_sync = null
+                        error_sync = null,
+                        actualizado_en = 0L,
+                        estado_sync = "SINCRONIZADO"
                     )
                 } catch (e: Exception) {
                     guardarLocalBeneficiario(beneficiario, pendiente = 1, error = e.message)
@@ -203,7 +210,7 @@ class BeneficiarioRepositoryImpl(
             _estadoSyncFlow.value = _estadoSyncFlow.value.copy(sincronizando = true, mensajeError = null)
             val baseUrl = almacenSeguro.obtenerBaseUrl()
 
-            // 1. PUSH
+            // 1. PUSH CON MAX_INTENTOS = 5 Y TRATAMIENTO DE ERRORES TRANSITORIOS Y PERMANENTES
             val pendientes = dbQueries.obtenerPendientes().executeAsList()
             for (p in pendientes) {
                 val req = BeneficiarioRequestDto(
@@ -262,15 +269,22 @@ class BeneficiarioRepositoryImpl(
                             fecha_registro = res.fechaRegistro,
                             pendiente = 0,
                             intentos_sync = 0,
-                            error_sync = null
+                            error_sync = null,
+                            actualizado_en = 0L,
+                            estado_sync = "SINCRONIZADO"
                         )
                     }
                 } catch (e: Exception) {
-                    dbQueries.incrementarIntentosError(e.message ?: "Error de red", p.id)
+                    val esTransitorio = e is ApiException && (e.error is ErrorApi.Servidor || e.error is ErrorApi.SinConexion || e.error is ErrorApi.TiempoAgotado)
+                    if (esTransitorio && p.intentos_sync + 1 < 5) {
+                        dbQueries.incrementarIntentosError(e.message ?: "Error de red transitorio", p.id)
+                    } else {
+                        dbQueries.marcarSyncFallida(e.message ?: "Error permanente de sincronización", p.id)
+                    }
                 }
             }
 
-            // 2. PULL
+            // 2. PULL DE BENEFICIARIOS
             val res: PaginaResponseDto<BeneficiarioResponseDto> = ejecutarLlamada {
                 client.get("$baseUrl/api/v1/beneficiarios") {
                     parameter("pagina", 0)
@@ -305,7 +319,9 @@ class BeneficiarioRepositoryImpl(
                         fecha_registro = dto.fechaRegistro,
                         pendiente = 0,
                         intentos_sync = 0,
-                        error_sync = null
+                        error_sync = null,
+                        actualizado_en = 0L,
+                        estado_sync = "SINCRONIZADO"
                     )
                 }
                 dbQueries.guardarMeta("ultimo_sync", timestamp)
@@ -340,7 +356,9 @@ class BeneficiarioRepositoryImpl(
             fecha_registro = b.fechaRegistro,
             pendiente = pendiente.toLong(),
             intentos_sync = b.intentosSync.toLong(),
-            error_sync = error
+            error_sync = error,
+            actualizado_en = 0L,
+            estado_sync = if (error != null) "FALLIDA" else "PENDIENTE"
         )
     }
 
@@ -402,6 +420,6 @@ class BeneficiarioRepositoryImpl(
     }
 
     private fun getTimestampActual(): String {
-        return "Hoy"
+        return "Hace instantes"
     }
 }

@@ -15,7 +15,7 @@ data class AuthState(
     val cargando: Boolean = false,
     val sesion: Sesion? = null,
     val error: String? = null,
-    val baseUrl: String = "http://172.17.26.62:8080"
+    val baseUrl: String = "http://10.40.53.49:8080"
 )
 
 class AuthViewModel(
@@ -27,16 +27,7 @@ class AuthViewModel(
     val uiState = _uiState.asStateFlow()
 
     init {
-        verificarSesion()
-    }
-
-    fun verificarSesion() {
-        viewModelScope.launch {
-            val sesionLocal = almacenSeguro.obtenerSesion()
-            if (sesionLocal != null) {
-                _uiState.update { it.copy(sesion = sesionLocal) }
-            }
-        }
+        // Se requiere inicio de sesión en cada arranque de la app
     }
 
     fun login(username: String, pass: String) {

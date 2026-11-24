@@ -22,11 +22,11 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,9 +119,27 @@ fun App() {
             val certificadosViewModel: CertificadosViewModel = koinViewModel()
             val adminViewModel: AdminViewModel = koinViewModel()
 
+            val adminState by adminViewModel.uiState.collectAsState()
+            val beneficiariosState by beneficiariosViewModel.uiState.collectAsState()
+
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val snackbarHostState = remember { SnackbarHostState() }
             val scope = rememberCoroutineScope()
+
+            // NOTIFICACIONES GLOBALES ALERTA/ÉXITO/ERROR
+            LaunchedEffect(adminState.mensaje) {
+                adminState.mensaje?.let { msg ->
+                    snackbarHostState.showSnackbar(msg)
+                    adminViewModel.limpiarMensaje()
+                }
+            }
+
+            LaunchedEffect(beneficiariosState.mensajeGeneral) {
+                beneficiariosState.mensajeGeneral?.let { msg ->
+                    snackbarHostState.showSnackbar(msg)
+                    beneficiariosViewModel.limpiarMensaje()
+                }
+            }
 
             val pantallaInicial = when {
                 sesion.esSuperAdmin -> PantallaMenu.DASHBOARD
@@ -138,7 +157,7 @@ fun App() {
                     ModalDrawerSheet(
                         drawerContainerColor = MaterialTheme.colorScheme.surface
                     ) {
-                        // CABECERA DRAWER AZUL INSTITUCIONAL UPEU CON USUARIO
+                        // CABECERA DRAWER AZUL INSTITUCIONAL UPEU CON ÍCONO DE INICIAR SESIÓN (GROUPS)
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -152,10 +171,10 @@ fun App() {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.School,
-                                    contentDescription = null,
+                                    imageVector = Icons.Default.Groups,
+                                    contentDescription = "Ícono SGB UPeU",
                                     tint = AzulMarinoUpeu,
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(34.dp)
                                 )
                             }
 
@@ -191,7 +210,6 @@ fun App() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // NAVEGACIÓN INDEPENDIENTE POR MÓDULOS Y ROL
                         if (sesion.esSuperAdmin) {
                             NavigationDrawerItem(
                                 label = { Text("Dashboard") },
@@ -305,7 +323,6 @@ fun App() {
 
                         HorizontalDivider()
 
-                        // SWITCH MODO OSCURO EN MENÚ LATERAL
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -345,7 +362,6 @@ fun App() {
                             }
                         }
 
-                        // FOOTER DISPOSITIVO Y BOTÓN SALIR
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

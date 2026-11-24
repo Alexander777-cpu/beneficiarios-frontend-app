@@ -35,16 +35,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -70,6 +71,7 @@ import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
 import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UsuariosScreen(adminViewModel: AdminViewModel) {
     val uiState by adminViewModel.uiState.collectAsState()
@@ -81,15 +83,17 @@ fun UsuariosScreen(adminViewModel: AdminViewModel) {
         adminViewModel.cargarCatalogo()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
+    PullToRefreshBox(
+        isRefreshing = uiState.cargando,
+        onRefresh = { adminViewModel.cargarUsuarios() },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
             // ACCIONES SUPERIORES (+ Nuevo Usuario)
             Row(
@@ -106,132 +110,121 @@ fun UsuariosScreen(adminViewModel: AdminViewModel) {
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("+ Nuevo Usuario", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Text("Nuevo Usuario", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            if (uiState.cargando) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = AzulMarinoUpeu)
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(uiState.usuarios, key = { it.id }) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.nombreCompleto,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Text(
-                                            text = "@${item.username}",
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-
-                                    val colorRol = when (item.rol) {
-                                        "SUPER_ADMIN" -> VerdeEsmeralda
-                                        "PROGRAMADOR" -> Color(0xFF0284C7) // Azul cian
-                                        "LIDER_DOCENTE" -> Color(0xFF8B5CF6) // Morado
-                                        else -> Color(0xFFF97316) // Naranja
-                                    }
-
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = colorRol.copy(alpha = 0.15f)
-                                    ) {
-                                        Text(
-                                            text = item.rol,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colorRol,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(6.dp))
-
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (item.activo) VerdeEsmeralda.copy(alpha = 0.12f) else RojoCarmesi.copy(alpha = 0.12f)
-                                    ) {
-                                        Text(
-                                            text = if (item.activo) "ACTIVO" else "INACTIVO",
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (item.activo) VerdeEsmeralda else RojoCarmesi,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(uiState.usuarios, key = { it.id }) { item ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Sede / Alcance: ${item.facultadNombre ?: item.proyectoNombre ?: "Acceso Global"}",
+                                        text = item.nombreCompleto,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "@${item.username}",
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                                val colorRol = when (item.rol) {
+                                    "SUPER_ADMIN" -> VerdeEsmeralda
+                                    "PROGRAMADOR" -> Color(0xFF0284C7) // Azul cian
+                                    "LIDER_DOCENTE" -> Color(0xFF8B5CF6) // Morado
+                                    else -> Color(0xFFF97316) // Naranja
+                                }
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = colorRol.copy(alpha = 0.15f)
                                 ) {
-                                    Button(
-                                        onClick = {
-                                            usuarioEdicion = item
-                                            mostrarFormulario = true
-                                        },
-                                        colors = ButtonDefaults.buttonColors(containerColor = AmbarSuave),
-                                        modifier = Modifier.height(34.dp)
-                                    ) {
-                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Editar", fontSize = 11.sp, maxLines = 1, softWrap = false)
-                                    }
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Button(
-                                        onClick = { adminViewModel.eliminarUsuario(item.id) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                                        modifier = Modifier.height(34.dp)
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Eliminar", fontSize = 11.sp, maxLines = 1, softWrap = false)
-                                    }
+                                    Text(
+                                        text = item.rol,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorRol,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (item.activo) VerdeEsmeralda.copy(alpha = 0.12f) else RojoCarmesi.copy(alpha = 0.12f)
+                                ) {
+                                    Text(
+                                        text = if (item.activo) "ACTIVO" else "INACTIVO",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (item.activo) VerdeEsmeralda else RojoCarmesi,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Sede / Alcance: ${item.facultadNombre ?: item.proyectoNombre ?: "Acceso Global"}",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Button(
+                                    onClick = {
+                                        usuarioEdicion = item
+                                        mostrarFormulario = true
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = AmbarSuave),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Editar", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Button(
+                                    onClick = { adminViewModel.eliminarUsuario(item.id) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Eliminar", fontSize = 11.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }

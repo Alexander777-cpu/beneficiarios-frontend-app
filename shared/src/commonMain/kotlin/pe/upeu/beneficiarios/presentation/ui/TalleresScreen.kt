@@ -30,15 +30,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,11 +49,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.koin.compose.koinInject
+import pe.upeu.beneficiarios.domain.model.Proyecto
 import pe.upeu.beneficiarios.domain.model.Sesion
 import pe.upeu.beneficiarios.domain.model.TallerAsignado
+import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 import pe.upeu.beneficiarios.presentation.theme.AmbarSuave
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.CianAzul
@@ -59,6 +65,7 @@ import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
 import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TalleresScreen(
     adminViewModel: AdminViewModel,
@@ -67,6 +74,7 @@ fun TalleresScreen(
     onNavegarABeneficiarios: (Long?) -> Unit
 ) {
     val uiState by adminViewModel.uiState.collectAsState()
+    val compartidor: CompartidorCertificado = koinInject()
     var busqueda by remember { mutableStateOf("") }
 
     var mostrarFormTaller by remember { mutableStateOf(false) }
@@ -75,15 +83,17 @@ fun TalleresScreen(
 
     val esSuperAdmin = sesion?.esSuperAdmin == true
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
+    PullToRefreshBox(
+        isRefreshing = uiState.cargando,
+        onRefresh = { adminViewModel.cargarDashboard() },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
             // ACCIONES SUPERIORES (Excel, PDF, Vaciar Todo, + Nuevo Taller)
             Row(
@@ -91,22 +101,32 @@ fun TalleresScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
-                    onClick = { /* Excel */ },
+                Button(
+                    onClick = {
+                        val cabeceras = listOf("ID", "Nombre del Taller", "Proyecto Perteneciente", "Facultad")
+                        val filas = uiState.talleres.map { listOf("${it.id}", it.nombre, it.proyectoNombre ?: "UPeU", it.facultadNombre ?: "UPeU") }
+                        compartidor.exportarExcelCsv("Talleres", cabeceras, filas)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = VerdeEsmeralda, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("Excel", fontSize = 10.sp, color = VerdeEsmeralda, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Excel", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
-                OutlinedButton(
-                    onClick = { /* PDF */ },
+                Button(
+                    onClick = {
+                        val cabeceras = listOf("ID", "Nombre del Taller", "Proyecto Perteneciente", "Facultad")
+                        val filas = uiState.talleres.map { listOf("${it.id}", it.nombre, it.proyectoNombre ?: "UPeU", it.facultadNombre ?: "UPeU") }
+                        compartidor.exportarPdfTabla("Talleres", cabeceras, filas)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = RojoCarmesi, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("PDF", fontSize = 10.sp, color = RojoCarmesi, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("PDF", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 if (esSuperAdmin) {
@@ -115,9 +135,9 @@ fun TalleresScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
                         modifier = Modifier.weight(1.2f)
                     ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text("Vaciar", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Vaciar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
 
                     Button(
@@ -128,9 +148,9 @@ fun TalleresScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
                         modifier = Modifier.weight(1.2f)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text("Nuevo", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Nuevo", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -149,22 +169,25 @@ fun TalleresScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (uiState.cargando) {
+            val listaFiltrada = uiState.talleres.filter { tal ->
+                val coincideProyecto = filtroProyectoId == null || tal.proyectoId == filtroProyectoId
+                val coincideBusqueda = busqueda.isBlank() || tal.nombre.contains(busqueda, ignoreCase = true)
+                coincideProyecto && coincideBusqueda
+            }
+
+            if (listaFiltrada.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AzulMarinoUpeu)
+                    Text(
+                        text = "No hay talleres registrados en el sistema",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
-                val listaFiltrada = uiState.talleres.filter { tal ->
-                    val coincideProyecto = filtroProyectoId == null || tal.proyectoId == filtroProyectoId
-                    val coincideBusqueda = busqueda.isBlank() || tal.nombre.contains(busqueda, ignoreCase = true)
-                    coincideProyecto && coincideBusqueda
-                }
-
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -274,6 +297,7 @@ fun TalleresScreen(
     if (mostrarFormTaller) {
         DialogoTallerForm(
             tallerInicial = tallerEdicion,
+            proyectos = uiState.proyectos,
             onDismiss = { mostrarFormTaller = false },
             onGuardar = { tal ->
                 adminViewModel.guardarTaller(tal)
@@ -307,22 +331,60 @@ fun TalleresScreen(
 @Composable
 fun DialogoTallerForm(
     tallerInicial: TallerAsignado?,
+    proyectos: List<Proyecto>,
     onDismiss: () -> Unit,
     onGuardar: (TallerAsignado) -> Unit
 ) {
     var nombre by remember { mutableStateOf(tallerInicial?.nombre ?: "") }
+    var proyectoSeleccionado by remember {
+        mutableStateOf(proyectos.find { it.id == tallerInicial?.proyectoId } ?: proyectos.firstOrNull())
+    }
+    var expandirProyectoMenu by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = if (tallerInicial == null) "Nuevo Taller" else "Editar Taller", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
         text = {
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it },
-                label = { Text("Nombre del Taller") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text("Nombre del Taller *") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Text("Proyecto Perteneciente *:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { expandirProyectoMenu = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = proyectoSeleccionado?.let { "${it.nombre} (${it.facultadNombre ?: "UPeU"})" } ?: "Seleccionar Proyecto Perteneciente...",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = expandirProyectoMenu,
+                        onDismissRequest = { expandirProyectoMenu = false }
+                    ) {
+                        proyectos.forEach { proy ->
+                            DropdownMenuItem(
+                                text = { Text("${proy.nombre} (${proy.facultadNombre ?: "UPeU"})", fontSize = 12.sp) },
+                                onClick = {
+                                    proyectoSeleccionado = proy
+                                    expandirProyectoMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         },
         confirmButton = {
             Button(
@@ -331,16 +393,21 @@ fun DialogoTallerForm(
                         TallerAsignado(
                             id = tallerInicial?.id ?: 0L,
                             proyectoTallerId = tallerInicial?.proyectoTallerId ?: 0L,
-                            nombre = nombre.trim()
+                            nombre = nombre.trim(),
+                            proyectoId = proyectoSeleccionado?.id,
+                            proyectoNombre = proyectoSeleccionado?.nombre,
+                            facultadId = proyectoSeleccionado?.facultadId,
+                            facultadNombre = proyectoSeleccionado?.facultadNombre
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)
+                colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
+                enabled = nombre.isNotBlank() && proyectoSeleccionado != null
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Guardar", maxLines = 1, softWrap = false)
+                    Text(if (tallerInicial == null) "Guardar" else "Actualizar", maxLines = 1, softWrap = false)
                 }
             }
         },

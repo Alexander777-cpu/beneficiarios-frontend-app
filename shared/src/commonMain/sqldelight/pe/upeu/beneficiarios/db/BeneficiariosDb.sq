@@ -21,7 +21,9 @@ CREATE TABLE beneficiario_local (
     fecha_registro TEXT,
     pendiente INTEGER NOT NULL DEFAULT 0,
     intentos_sync INTEGER NOT NULL DEFAULT 0,
-    error_sync TEXT
+    error_sync TEXT,
+    actualizado_en INTEGER NOT NULL DEFAULT 0,
+    estado_sync TEXT NOT NULL DEFAULT 'SINCRONIZADO'
 );
 
 CREATE TABLE sync_meta (
@@ -39,7 +41,7 @@ WHERE (:proyectoTallerId IS NULL OR proyecto_taller_id = :proyectoTallerId)
 ORDER BY id DESC;
 
 obtenerPendientes:
-SELECT * FROM beneficiario_local WHERE pendiente = 1 AND intentos_sync < 5;
+SELECT * FROM beneficiario_local WHERE pendiente = 1 AND intentos_sync < 5 AND estado_sync != 'FALLIDA';
 
 obtenerMinIdNegativo:
 SELECT COALESCE(MIN(CASE WHEN id < 0 THEN id ELSE 0 END), 0) - 1 FROM beneficiario_local;
@@ -50,13 +52,13 @@ INSERT OR REPLACE INTO beneficiario_local (
     telefono, edad, grado_estudios, estado_civil, tutor_nombre,
     talla_polo, talla_pantalon, talla_calzado, proyecto_taller_id,
     taller_nombre, proyecto_id, proyecto_nombre, facultad_id, facultad_nombre,
-    fecha_registro, pendiente, intentos_sync, error_sync
+    fecha_registro, pendiente, intentos_sync, error_sync, actualizado_en, estado_sync
 ) VALUES (
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
-    ?, ?, ?, ?
+    ?, ?, ?, ?, ?, ?
 );
 
 eliminarPorId:
@@ -67,12 +69,17 @@ DELETE FROM beneficiario_local WHERE pendiente = 0;
 
 actualizarIdReemplazo:
 UPDATE beneficiario_local
-SET id = ?, pendiente = 0, intentos_sync = 0, error_sync = NULL
+SET id = ?, pendiente = 0, intentos_sync = 0, error_sync = NULL, estado_sync = 'SINCRONIZADO'
 WHERE id = ?;
 
 incrementarIntentosError:
 UPDATE beneficiario_local
-SET intentos_sync = intentos_sync + 1, error_sync = ?
+SET intentos_sync = intentos_sync + 1, error_sync = ?, estado_sync = CASE WHEN intentos_sync + 1 >= 5 THEN 'FALLIDA' ELSE 'PENDIENTE' END
+WHERE id = ?;
+
+marcarSyncFallida:
+UPDATE beneficiario_local
+SET estado_sync = 'FALLIDA', error_sync = ?
 WHERE id = ?;
 
 guardarMeta:

@@ -33,14 +33,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
 import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.CertificadosViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CertificadosScreen(viewModel: CertificadosViewModel) {
     val uiState by viewModel.uiState.collectAsState()
@@ -78,15 +80,17 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
     val aptos = uiState.certificados.count { it.aptoCertificado }
     val incompletos = total - aptos
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
+    PullToRefreshBox(
+        isRefreshing = uiState.cargando,
+        onRefresh = { viewModel.cargarCertificados() },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
             // INDICADORES KPI SUPERIORES CON ALTO CONTRASTE EN AMBOS TEMAS
             Row(
@@ -247,16 +251,7 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            if (uiState.cargando) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = AzulMarinoUpeu)
-                }
-            } else if (uiState.certificados.isEmpty()) {
+            if (uiState.certificados.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -26,18 +26,146 @@ import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.OutputStreamWriter
+import java.nio.charset.StandardCharsets
 import java.util.Calendar
 
 class CompartidorCertificadoAndroid(private val context: Context) : CompartidorCertificado {
 
     override fun compartirCertificado(certificado: BeneficiarioCertificado) {
         val pdfFile = generarPdfCertificado(certificado) ?: return
-
-        // GUARDAR COPIA EN DESCARGAS
         guardarEnDescargas(pdfFile)
-
-        // ABRIR DIÁLOGO NATIVO DE IMPRESIÓN O FALLBACK
         imprimirOFallback(pdfFile, certificado)
+    }
+
+    override fun exportarExcelCsv(
+        nombreModulo: String,
+        cabeceras: List<String>,
+        filas: List<List<String>>
+    ) {
+        try {
+            val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val csvFile = File(exportsDir, "Reporte_${nombreModulo}_${System.currentTimeMillis()}.csv")
+
+            FileOutputStream(csvFile).use { fos ->
+                // Escribir BOM UTF-8 (\uFEFF) para que Excel en Windows/Android abra tildes correctamente
+                fos.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+                OutputStreamWriter(fos, StandardCharsets.UTF_8).use { writer ->
+                    writer.write(cabeceras.joinToString(";") { "\"$it\"" } + "\n")
+                    for (fila in filas) {
+                        writer.write(fila.joinToString(";") { "\"${it.replace("\"", "\"\"")}\"" } + "\n")
+                    }
+                }
+            }
+
+            compartirArchivo(csvFile, "text/csv", "Exportar Reporte Excel - $nombreModulo")
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override fun exportarPdfTabla(
+        nombreModulo: String,
+        cabeceras: List<String>,
+        filas: List<List<String>>
+    ) {
+        try {
+            val pdfDocument = PdfDocument()
+            val pageInfo = PdfDocument.PageInfo.Builder(1240, 1754, 1).create()
+            val page = pdfDocument.startPage(pageInfo)
+            val canvas = page.canvas
+
+            canvas.drawColor(Color.WHITE)
+
+            val paintTitulo = Paint().apply {
+                color = Color.parseColor("#003B71")
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                textSize = 32f
+                isAntiAlias = true
+            }
+            canvas.drawText("SGB - UPeU | Reporte de $nombreModulo", 40f, 60f, paintTitulo)
+
+            val paintFecha = Paint().apply {
+                color = Color.DKGRAY
+                textSize = 18f
+                isAntiAlias = true
+            }
+            canvas.drawText("Fecha de Generación: ${obtenerFechaHoraActual()}", 40f, 95f, paintFecha)
+
+            val paintHeaderBg = Paint().apply {
+                color = Color.parseColor("#003B71")
+            }
+            canvas.drawRect(40f, 120f, 1200f, 160f, paintHeaderBg)
+
+            val paintHeaderText = Paint().apply {
+                color = Color.WHITE
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                textSize = 16f
+                isAntiAlias = true
+            }
+
+            val colWidth = 1160f / cabeceras.size.coerceAtLeast(1)
+            cabeceras.forEachIndexed { i, head ->
+                val x = 50f + (i * colWidth)
+                canvas.drawText(head, x, 147f, paintHeaderText)
+            }
+
+            val paintRowText = Paint().apply {
+                color = Color.parseColor("#1A1C1E")
+                textSize = 14f
+                isAntiAlias = true
+            }
+
+            val paintLine = Paint().apply {
+                color = Color.parseColor("#E2E8F0")
+                strokeWidth = 1f
+            }
+
+            var currentY = 195f
+            filas.take(45).forEach { fila ->
+                fila.forEachIndexed { i, valText ->
+                    val x = 50f + (i * colWidth)
+                    val textoLimpio = if (valText.length > 25) valText.take(22) + "..." else valText
+                    canvas.drawText(textoLimpio, x, currentY, paintRowText)
+                }
+                currentY += 30f
+                canvas.drawLine(40f, currentY - 10f, 1200f, currentY - 10f, paintLine)
+            }
+
+            pdfDocument.finishPage(page)
+
+            val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val pdfFile = File(exportsDir, "Reporte_${nombreModulo}_${System.currentTimeMillis()}.pdf")
+            FileOutputStream(pdfFile).use { out ->
+                pdfDocument.writeTo(out)
+            }
+            pdfDocument.close()
+
+            compartirArchivo(pdfFile, "application/pdf", "Exportar Reporte PDF - $nombreModulo")
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun compartirArchivo(file: File, mimeType: String, tituloChooser: String) {
+        try {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(Intent.createChooser(intent, tituloChooser).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun generarPdfCertificado(certificado: BeneficiarioCertificado): File? {
@@ -225,7 +353,6 @@ class CompartidorCertificadoAndroid(private val context: Context) : CompartidorC
             }
         }
 
-        // FALLBACK A COMPARTIR MEDIANTE FILEPROVIDER INTENT
         try {
             val uri = FileProvider.getUriForFile(
                 context,
@@ -254,6 +381,16 @@ class CompartidorCertificadoAndroid(private val context: Context) : CompartidorC
         val meses = arrayOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
         val mesNombre = meses.getOrElse(mesNum) { "noviembre" }
         return "$dia de $mesNombre de $anio"
+    }
+
+    private fun obtenerFechaHoraActual(): String {
+        val calendar = Calendar.getInstance()
+        val dia = calendar.get(Calendar.DAY_OF_MONTH)
+        val mes = calendar.get(Calendar.MONTH) + 1
+        val anio = calendar.get(Calendar.YEAR)
+        val hora = calendar.get(Calendar.HOUR_OF_DAY)
+        val min = calendar.get(Calendar.MINUTE)
+        return String.format("%02d/%02d/%04d %02d:%02d", dia, mes, anio, hora, min)
     }
 }
 

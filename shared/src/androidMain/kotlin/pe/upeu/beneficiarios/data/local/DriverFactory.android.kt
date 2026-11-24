@@ -7,5 +7,13 @@ import pe.upeu.beneficiarios.db.BeneficiariosDb
 
 actual fun createDriver(context: Any?): SqlDriver {
     require(context is Context) { "Context must be provided for Android SqlDriver" }
-    return AndroidSqliteDriver(BeneficiariosDb.Schema, context, "beneficiarios_local.db")
+    return try {
+        val driver = AndroidSqliteDriver(BeneficiariosDb.Schema, context, "beneficiarios_local.db")
+        // Test driver schema query
+        driver.execute(null, "SELECT count(*) FROM beneficiario_local", 0)
+        driver
+    } catch (e: Exception) {
+        runCatching { context.deleteDatabase("beneficiarios_local.db") }
+        AndroidSqliteDriver(BeneficiariosDb.Schema, context, "beneficiarios_local.db")
+    }
 }

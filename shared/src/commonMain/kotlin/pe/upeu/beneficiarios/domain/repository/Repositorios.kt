@@ -62,16 +62,22 @@ interface AdminRepository {
     suspend fun guardarUsuario(usuario: UsuarioItem): Result<Unit>
     suspend fun eliminarUsuario(id: Long): Result<Unit>
     suspend fun listarAuditoria(): Result<List<AuditoriaItem>>
+    suspend fun registrarAuditoria(accion: String, modulo: String, detalle: String): Result<Unit>
+    suspend fun listarFacultades(): Result<List<Facultad>>
     suspend fun guardarFacultad(facultad: Facultad): Result<Unit>
     suspend fun eliminarFacultad(id: Long): Result<Unit>
+    suspend fun listarProyectos(facultadId: Long? = null): Result<List<Proyecto>>
     suspend fun guardarProyecto(proyecto: Proyecto): Result<Unit>
     suspend fun eliminarProyecto(id: Long): Result<Unit>
+    suspend fun listarTalleres(proyectoId: Long? = null, facultadId: Long? = null): Result<List<TallerAsignado>>
     suspend fun guardarTaller(taller: TallerAsignado): Result<Unit>
     suspend fun eliminarTaller(id: Long): Result<Unit>
 }
 
 interface CompartidorCertificado {
     fun compartirCertificado(certificado: BeneficiarioCertificado)
+    fun exportarExcelCsv(nombreModulo: String, cabeceras: List<String>, filas: List<List<String>>)
+    fun exportarPdfTabla(nombreModulo: String, cabeceras: List<String>, filas: List<List<String>>)
 }
 
 interface GestorPermisos {

@@ -39,14 +39,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,9 +60,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.koin.compose.koinInject
 import pe.upeu.beneficiarios.domain.model.Beneficiario
 import pe.upeu.beneficiarios.domain.model.Sesion
 import pe.upeu.beneficiarios.domain.model.TallerAsignado
+import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 import pe.upeu.beneficiarios.presentation.theme.AmbarSuave
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.AzulSuaveUpeu
@@ -70,12 +73,14 @@ import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
 import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.BeneficiariosViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BeneficiariosScreen(
     viewModel: BeneficiariosViewModel,
     sesion: Sesion?
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val compartidor: CompartidorCertificado = koinInject()
 
     var mostrarFormulario by remember { mutableStateOf(false) }
     var beneficiarioEdicion by remember { mutableStateOf<Beneficiario?>(null) }
@@ -83,16 +88,19 @@ fun BeneficiariosScreen(
     var mostrarConfirmarVaciar by remember { mutableStateOf(false) }
     var beneficiarioAEliminar by remember { mutableStateOf<Beneficiario?>(null) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
+    PullToRefreshBox(
+        isRefreshing = uiState.estadoSync.sincronizando,
+        onRefresh = { viewModel.sincronizar() },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // BANNER COMPACTO OFFLINE-FIRST PEGADO ARRIBA
+            // BANNER COMPACTO OFFLINE-FIRST PEGADO INMEDIATAMENTE ABAJO DEL TITULO
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = AzulMarinoUpeu
@@ -138,30 +146,44 @@ fun BeneficiariosScreen(
                 }
             }
 
-            // ACCIONES SUPERIORES (Excel, PDF, Vaciar Todo, + Nuevo Beneficiario)
+            // ACCIONES SUPERIORES (Excel, PDF, Vaciar Todo, + Nuevo Beneficiario) CON COLORES RESALTANTE
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
-                    onClick = { /* Excel */ },
+                Button(
+                    onClick = {
+                        val cabeceras = listOf("ID", "Nombre Completo", "Tipo", "Teléfono", "Grado", "Estado Civil", "Taller", "Proyecto")
+                        val filas = uiState.beneficiarios.map { b ->
+                            listOf("${b.id}", "${b.nombres} ${b.apellidoPaterno} ${b.apellidoMaterno}", b.tipoBeneficiario, b.telefono ?: "-", b.gradoEstudios ?: "-", b.estadoCivil ?: "-", b.tallerNombre ?: "-", b.proyectoNombre ?: "-")
+                        }
+                        compartidor.exportarExcelCsv("Beneficiarios", cabeceras, filas)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = VerdeEsmeralda, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("Excel", fontSize = 10.sp, color = VerdeEsmeralda, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Excel", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
-                OutlinedButton(
-                    onClick = { /* PDF */ },
+                Button(
+                    onClick = {
+                        val cabeceras = listOf("ID", "Nombre Completo", "Tipo", "Teléfono", "Taller")
+                        val filas = uiState.beneficiarios.map { b ->
+                            listOf("${b.id}", "${b.nombres} ${b.apellidoPaterno} ${b.apellidoMaterno}", b.tipoBeneficiario, b.telefono ?: "-", b.tallerNombre ?: "-")
+                        }
+                        compartidor.exportarPdfTabla("Beneficiarios", cabeceras, filas)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = RojoCarmesi, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("PDF", fontSize = 10.sp, color = RojoCarmesi, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("PDF", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 if (sesion?.esSuperAdmin == true) {
@@ -170,9 +192,9 @@ fun BeneficiariosScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
                         modifier = Modifier.weight(1.2f)
                     ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text("Vaciar", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Vaciar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
 
@@ -184,9 +206,9 @@ fun BeneficiariosScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
                     modifier = Modifier.weight(1.2f)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(2.dp))
-                    Text("Nuevo", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Nuevo", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
 
@@ -194,7 +216,7 @@ fun BeneficiariosScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 OutlinedTextField(
@@ -212,7 +234,7 @@ fun BeneficiariosScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = uiState.tallerSeleccionado?.nombre ?: "-- Todos los Talleres --",
+                            text = uiState.tallerSeleccionado?.nombre ?: "Seleccionar Taller a buscar...",
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -244,7 +266,7 @@ fun BeneficiariosScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // LISTA EN TARJETAS CON DISEÑO LINEAL VERTICAL (SIN CORTAR NOMBRES)
             if (uiState.beneficiarios.isEmpty()) {
@@ -255,7 +277,7 @@ fun BeneficiariosScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No hay beneficiarios registrados",
+                        text = "No hay beneficiarios registrados en el sistema",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -264,7 +286,7 @@ fun BeneficiariosScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(
@@ -448,9 +470,9 @@ fun TarjetaBeneficiario(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // LÍNEA 5: TALLAS
-            val tallaPoloStr = beneficiario.tallaPolo ?: "-"
-            val tallaPantalonStr = beneficiario.tallaPantalon ?: "-"
+            // LÍNEA 5: TALLAS REALES VISIBLES
+            val tallaPoloStr = beneficiario.tallaPolo?.ifBlank { null } ?: "-"
+            val tallaPantalonStr = beneficiario.tallaPantalon?.ifBlank { null } ?: "-"
             val tallaCalzadoStr = beneficiario.tallaCalzado?.toString() ?: "-"
             Text(
                 text = "Tallas (Polo / Pantalón / Calzado): $tallaPoloStr / $tallaPantalonStr / $tallaCalzadoStr",
@@ -740,7 +762,7 @@ fun DialogoFormularioBeneficiario(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Guardar", maxLines = 1, softWrap = false)
+                        Text(if (beneficiarioInicial == null) "Guardar" else "Actualizar", maxLines = 1, softWrap = false)
                     }
                 }
             }

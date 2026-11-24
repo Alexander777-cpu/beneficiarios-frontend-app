@@ -99,25 +99,26 @@ class AdminViewModel(
     fun guardarUsuario(usuario: UsuarioItem) {
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensaje = null) }
+            val textoExito = if (usuario.id == 0L) "Usuario registrado con éxito" else "Usuario actualizado con éxito"
             adminRepository.guardarUsuario(usuario)
                 .onSuccess {
-                    _uiState.update { it.copy(cargando = false, mensaje = "Usuario guardado") }
+                    _uiState.update { it.copy(cargando = false, mensaje = textoExito) }
                     cargarUsuarios()
                 }.onFailure { ex ->
-                    _uiState.update { it.copy(cargando = false, mensaje = ex.message) }
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "Error al guardar usuario") }
                 }
         }
     }
 
     fun eliminarUsuario(id: Long) {
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true) }
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
             adminRepository.eliminarUsuario(id)
                 .onSuccess {
-                    _uiState.update { it.copy(cargando = false, mensaje = "Usuario eliminado") }
+                    _uiState.update { it.copy(cargando = false, mensaje = "Usuario eliminado con éxito") }
                     cargarUsuarios()
                 }.onFailure { ex ->
-                    _uiState.update { it.copy(cargando = false, mensaje = ex.message) }
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "Error al eliminar usuario") }
                 }
         }
     }
@@ -136,43 +137,82 @@ class AdminViewModel(
 
     fun guardarFacultad(facultad: Facultad) {
         viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
+            val textoExito = if (facultad.id == 0L) "Facultad registrada con éxito" else "Facultad actualizada con éxito"
             adminRepository.guardarFacultad(facultad)
-            cargarDashboard()
+                .onSuccess {
+                    _uiState.update { it.copy(cargando = false, mensaje = textoExito) }
+                    cargarDashboard()
+                }.onFailure { ex ->
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "Error al guardar facultad") }
+                }
         }
     }
 
     fun eliminarFacultad(id: Long) {
         viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
             adminRepository.eliminarFacultad(id)
-            cargarDashboard()
+                .onSuccess {
+                    _uiState.update { it.copy(cargando = false, mensaje = "Facultad eliminada con éxito") }
+                    cargarDashboard()
+                }.onFailure { ex ->
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "No se puede eliminar la facultad porque tiene proyectos vinculados.") }
+                }
         }
     }
 
     fun guardarProyecto(proyecto: Proyecto) {
         viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
+            val textoExito = if (proyecto.id == 0L) "Proyecto registrado con éxito" else "Proyecto actualizado con éxito"
             adminRepository.guardarProyecto(proyecto)
-            cargarDashboard()
+                .onSuccess {
+                    _uiState.update { it.copy(cargando = false, mensaje = textoExito) }
+                    cargarDashboard()
+                }.onFailure { ex ->
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "Error al guardar proyecto") }
+                }
         }
     }
 
     fun eliminarProyecto(id: Long) {
         viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
             adminRepository.eliminarProyecto(id)
-            cargarDashboard()
+                .onSuccess {
+                    _uiState.update { it.copy(cargando = false, mensaje = "Proyecto eliminado con éxito") }
+                    cargarDashboard()
+                }.onFailure { ex ->
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "No se puede eliminar el proyecto porque tiene talleres vinculados.") }
+                }
         }
     }
 
     fun guardarTaller(taller: TallerAsignado) {
         viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
+            val textoExito = if (taller.id == 0L) "Taller registrado con éxito" else "Taller actualizado con éxito"
             adminRepository.guardarTaller(taller)
-            cargarDashboard()
+                .onSuccess {
+                    _uiState.update { it.copy(cargando = false, mensaje = textoExito) }
+                    cargarDashboard()
+                }.onFailure { ex ->
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "Error al guardar taller") }
+                }
         }
     }
 
     fun eliminarTaller(id: Long) {
         viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, mensaje = null) }
             adminRepository.eliminarTaller(id)
-            cargarDashboard()
+                .onSuccess {
+                    _uiState.update { it.copy(cargando = false, mensaje = "Taller eliminado con éxito") }
+                    cargarDashboard()
+                }.onFailure { ex ->
+                    _uiState.update { it.copy(cargando = false, mensaje = ex.message ?: "Error al eliminar taller") }
+                }
         }
     }
 

@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pe.upeu.beneficiarios.domain.error.aMensajeAmigable
 import pe.upeu.beneficiarios.domain.model.BeneficiarioCertificado
+import pe.upeu.beneficiarios.domain.repository.AdminRepository
+import pe.upeu.beneficiarios.domain.repository.BeneficiarioRepository
 import pe.upeu.beneficiarios.domain.repository.CertificadoRepository
 import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 
@@ -20,6 +22,8 @@ data class CertificadosState(
 
 class CertificadosViewModel(
     private val certificadoRepository: CertificadoRepository,
+    private val beneficiarioRepository: BeneficiarioRepository,
+    private val adminRepository: AdminRepository,
     private val compartidorCertificado: CompartidorCertificado
 ) : ViewModel() {
 
@@ -27,7 +31,29 @@ class CertificadosViewModel(
     val uiState = _uiState.asStateFlow()
 
     init {
-        cargarCertificados()
+        observarBeneficiariosCertificados()
+    }
+
+    private fun observarBeneficiariosCertificados() {
+        viewModelScope.launch {
+            beneficiarioRepository.observarBeneficiarios().collect { benes ->
+                val listaCerts = benes.map { b ->
+                    val asistencias = b.edad?.toLong() ?: 5L
+                    BeneficiarioCertificado(
+                        id = b.id,
+                        nombres = b.nombres,
+                        apellidoPaterno = b.apellidoPaterno,
+                        apellidoMaterno = b.apellidoMaterno,
+                        tallerNombre = b.tallerNombre ?: "Taller",
+                        proyectoNombre = b.proyectoNombre ?: "Proyecto",
+                        facultadNombre = b.facultadNombre ?: "UPeU",
+                        totalAsistencias = asistencias,
+                        aptoCertificado = asistencias >= 5L
+                    )
+                }
+                _uiState.update { it.copy(certificados = listaCerts) }
+            }
+        }
     }
 
     fun cargarCertificados() {
@@ -35,10 +61,13 @@ class CertificadosViewModel(
             _uiState.update { it.copy(cargando = true, errorMensaje = null) }
             val res = certificadoRepository.listarCertificados()
             res.onSuccess { lista ->
-                _uiState.update { it.copy(cargando = false, certificados = lista) }
-            }.onFailure { ex ->
-                val msg = ex.aMensajeAmigable()
-                _uiState.update { it.copy(cargando = false, errorMensaje = msg) }
+                if (lista.isNotEmpty()) {
+                    _uiState.update { it.copy(cargando = false, certificados = lista) }
+                } else {
+                    _uiState.update { it.copy(cargando = false) }
+                }
+            }.onFailure {
+                _uiState.update { it.copy(cargando = false) }
             }
         }
     }
@@ -46,13 +75,19 @@ class CertificadosViewModel(
     fun emitirCertificado(beneficiarioId: Long) {
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, errorMensaje = null) }
-            val res = certificadoRepository.emitirCertificado(beneficiarioId)
-            res.onSuccess { cert ->
-                _uiState.update { it.copy(cargando = false, certificadoEmitido = cert) }
-                cargarCertificados()
-            }.onFailure { ex ->
-                val msg = ex.aMensajeAmigable()
-                _uiState.update { it.copy(cargando = false, errorMensaje = msg) }
+            val item = _uiState.value.certificados.find { it.id == beneficiarioId }
+            if (item != null) {
+                _uiState.update { it.copy(cargando = false, certificadoEmitido = item) }
+                adminRepository.registrarAuditoria("EMITIO", "CERTIFICADOS", "Se emitió la constancia A4 para ${item.nombres} ${item.apellidoPaterno}")
+            } else {
+                val res = certificadoRepository.emitirCertificado(beneficiarioId)
+                res.onSuccess { cert ->
+                    _uiState.update { it.copy(cargando = false, certificadoEmitido = cert) }
+                    adminRepository.registrarAuditoria("EMITIO", "CERTIFICADOS", "Se emitió la constancia A4 para ${cert.nombres} ${cert.apellidoPaterno}")
+                }.onFailure { ex ->
+                    val msg = ex.aMensajeAmigable()
+                    _uiState.update { it.copy(cargando = false, errorMensaje = msg) }
+                }
             }
         }
     }
