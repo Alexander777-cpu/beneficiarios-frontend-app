@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import pe.upeu.beneficiarios.domain.error.aMensajeAmigable
 import pe.upeu.beneficiarios.domain.model.BeneficiarioCertificado
 import pe.upeu.beneficiarios.domain.repository.AdminRepository
+import pe.upeu.beneficiarios.domain.repository.AsistenciaRepository
 import pe.upeu.beneficiarios.domain.repository.BeneficiarioRepository
 import pe.upeu.beneficiarios.domain.repository.CertificadoRepository
 import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
@@ -23,6 +24,7 @@ data class CertificadosState(
 class CertificadosViewModel(
     private val certificadoRepository: CertificadoRepository,
     private val beneficiarioRepository: BeneficiarioRepository,
+    private val asistenciaRepository: AsistenciaRepository,
     private val adminRepository: AdminRepository,
     private val compartidorCertificado: CompartidorCertificado
 ) : ViewModel() {
@@ -38,7 +40,7 @@ class CertificadosViewModel(
         viewModelScope.launch {
             beneficiarioRepository.observarBeneficiarios().collect { benes ->
                 val listaCerts = benes.map { b ->
-                    val asistencias = b.edad?.toLong() ?: 5L
+                    val asistencias = asistenciaRepository.obtenerAsistenciasAcumuladas(b.id)
                     BeneficiarioCertificado(
                         id = b.id,
                         nombres = b.nombres,

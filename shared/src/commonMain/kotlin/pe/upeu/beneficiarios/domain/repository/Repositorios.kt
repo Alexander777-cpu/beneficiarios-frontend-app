@@ -49,6 +49,8 @@ interface CatalogoRepository {
 interface AsistenciaRepository {
     suspend fun obtenerPlanilla(proyectoTallerId: Long, fecha: String): Result<List<AsistenciaItem>>
     suspend fun guardarAsistencia(proyectoTallerId: Long, fecha: String, detalles: List<Pair<Long, Boolean>>): Result<Unit>
+    fun obtenerAsistenciasAcumuladas(beneficiarioId: Long): Long
+    fun incrementarAsistencias(beneficiarioId: Long)
 }
 
 interface CertificadoRepository {

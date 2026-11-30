@@ -63,13 +63,14 @@ class AsistenciaViewModel(
                 }
 
                 val planillaItems = filtrados.map { b ->
+                    val acumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(b.id)
                     AsistenciaItem(
                         beneficiarioId = b.id,
                         nombres = b.nombres,
                         apellidos = "${b.apellidoPaterno} ${b.apellidoMaterno}",
                         tipoBeneficiario = b.tipoBeneficiario,
                         asistio = true,
-                        totalAsistenciasHistoricas = b.edad?.toLong() ?: 1L,
+                        totalAsistenciasHistoricas = acumuladas,
                         tallerNombre = b.tallerNombre ?: taller?.nombre ?: "Taller",
                         proyectoNombre = b.proyectoNombre ?: "Proyecto",
                         facultadNombre = b.facultadNombre ?: "UPeU"
@@ -133,12 +134,16 @@ class AsistenciaViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensaje = null) }
             asistenciaRepository.guardarAsistencia(tallerId, fecha, detalles)
-            
-            // Log in Auditoría
+
+            val nuevaPlanilla = _uiState.value.planilla.map { item ->
+                val nuevasAcumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(item.beneficiarioId)
+                item.copy(totalAsistenciasHistoricas = nuevasAcumuladas)
+            }
+
             val tallerNombre = taller?.nombre ?: "Todos los Talleres"
             adminRepository.registrarAuditoria("REGISTRO", "ASISTENCIA", "Se guardó la planilla de asistencia del taller $tallerNombre para la fecha $fecha")
 
-            _uiState.update { it.copy(cargando = false, mensaje = "Asistencia guardada con éxito") }
+            _uiState.update { it.copy(cargando = false, planilla = nuevaPlanilla, mensaje = "Asistencia guardada con éxito") }
         }
     }
 

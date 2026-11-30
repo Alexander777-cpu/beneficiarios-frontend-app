@@ -15,7 +15,7 @@ data class AuthState(
     val cargando: Boolean = false,
     val sesion: Sesion? = null,
     val error: String? = null,
-    val baseUrl: String = "http://10.40.53.49:8080"
+    val baseUrl: String = "http://172.17.26.62:8080"
 )
 
 class AuthViewModel(
