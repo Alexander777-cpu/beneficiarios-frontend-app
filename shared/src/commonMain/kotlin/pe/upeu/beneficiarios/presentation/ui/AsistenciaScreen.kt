@@ -106,7 +106,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
             .background(MaterialTheme.colorScheme.background)
     ) {
         PullToRefreshBox(
-            isRefreshing = uiState.cargando,
+            isRefreshing = false,
             onRefresh = { viewModel.cargarPlanilla() },
             modifier = Modifier.fillMaxSize()
         ) {
@@ -352,32 +352,13 @@ fun DialogoReporteConsolidadoAsistencia(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.End
                 ) {
                     Button(
-                        onClick = { },
-                        colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("Excel", fontSize = 10.sp, color = Color.White, maxLines = 1, softWrap = false)
-                    }
-                    Button(
-                        onClick = { },
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("PDF", fontSize = 10.sp, color = Color.White, maxLines = 1, softWrap = false)
-                    }
-                    Button(
                         onClick = { filtroBusqueda = "" },
-                        colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
-                        modifier = Modifier.weight(1f)
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)
                     ) {
-                        Text("Limpiar", fontSize = 10.sp, maxLines = 1, softWrap = false)
+                        Text("Limpiar Filtro", fontSize = 11.sp, maxLines = 1, softWrap = false)
                     }
                 }
 

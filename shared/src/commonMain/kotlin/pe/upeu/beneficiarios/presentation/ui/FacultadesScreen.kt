@@ -47,11 +47,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.TableChart
+import org.koin.compose.koinInject
 import pe.upeu.beneficiarios.domain.model.Facultad
+import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 import pe.upeu.beneficiarios.presentation.theme.AmbarSuave
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.CianAzul
 import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
+import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +73,7 @@ fun FacultadesScreen(
     var mostrarConfirmarVaciar by remember { mutableStateOf(false) }
 
     PullToRefreshBox(
-        isRefreshing = uiState.cargando,
+        isRefreshing = false,
         onRefresh = { adminViewModel.cargarDashboard() },
         modifier = Modifier
             .fillMaxSize()
@@ -79,7 +84,7 @@ fun FacultadesScreen(
                 .fillMaxSize()
                 .padding(12.dp)
         ) {
-            // ACCIONES SUPERIORES (Nueva Facultad, Vaciar Todo) SIN SIMBOLO '+' DUPLICADO EN TEXTO
+            // ACCIONES SUPERIORES (Nueva Facultad, Vaciar Todo)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -80,7 +80,6 @@ fun BeneficiariosScreen(
     sesion: Sesion?
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val compartidor: CompartidorCertificado = koinInject()
 
     var mostrarFormulario by remember { mutableStateOf(false) }
     var beneficiarioEdicion by remember { mutableStateOf<Beneficiario?>(null) }
@@ -89,7 +88,7 @@ fun BeneficiariosScreen(
     var beneficiarioAEliminar by remember { mutableStateOf<Beneficiario?>(null) }
 
     PullToRefreshBox(
-        isRefreshing = uiState.estadoSync.sincronizando,
+        isRefreshing = false,
         onRefresh = { viewModel.sincronizar() },
         modifier = Modifier
             .fillMaxSize()
@@ -146,55 +145,23 @@ fun BeneficiariosScreen(
                 }
             }
 
-            // ACCIONES SUPERIORES (Excel, PDF, Vaciar Todo, + Nuevo Beneficiario) CON COLORES RESALTANTE
+            // ACCIONES SUPERIORES (Vaciar Todo, + Nuevo Beneficiario)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
-                    onClick = {
-                        val cabeceras = listOf("ID", "Nombre Completo", "Tipo", "Teléfono", "Grado", "Estado Civil", "Taller", "Proyecto")
-                        val filas = uiState.beneficiarios.map { b ->
-                            listOf("${b.id}", "${b.nombres} ${b.apellidoPaterno} ${b.apellidoMaterno}", b.tipoBeneficiario, b.telefono ?: "-", b.gradoEstudios ?: "-", b.estadoCivil ?: "-", b.tallerNombre ?: "-", b.proyectoNombre ?: "-")
-                        }
-                        compartidor.exportarExcelCsv("Beneficiarios", cabeceras, filas)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("Excel", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
-                Button(
-                    onClick = {
-                        val cabeceras = listOf("ID", "Nombre Completo", "Tipo", "Teléfono", "Taller")
-                        val filas = uiState.beneficiarios.map { b ->
-                            listOf("${b.id}", "${b.nombres} ${b.apellidoPaterno} ${b.apellidoMaterno}", b.tipoBeneficiario, b.telefono ?: "-", b.tallerNombre ?: "-")
-                        }
-                        compartidor.exportarPdfTabla("Beneficiarios", cabeceras, filas)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("PDF", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
                 if (sesion?.esSuperAdmin == true) {
                     Button(
                         onClick = { mostrarConfirmarVaciar = true },
                         colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                        modifier = Modifier.weight(1.2f)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("Vaciar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Vaciar", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
 
@@ -204,11 +171,11 @@ fun BeneficiariosScreen(
                         mostrarFormulario = true
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
-                    modifier = Modifier.weight(1.2f)
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("Nuevo", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Nuevo", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
 

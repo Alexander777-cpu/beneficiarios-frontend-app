@@ -61,9 +61,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.TableChart
+import org.koin.compose.koinInject
 import pe.upeu.beneficiarios.domain.model.Facultad
 import pe.upeu.beneficiarios.domain.model.Proyecto
 import pe.upeu.beneficiarios.domain.model.UsuarioItem
+import pe.upeu.beneficiarios.domain.repository.CompartidorCertificado
 import pe.upeu.beneficiarios.presentation.theme.AmbarSuave
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
@@ -84,7 +88,7 @@ fun UsuariosScreen(adminViewModel: AdminViewModel) {
     }
 
     PullToRefreshBox(
-        isRefreshing = uiState.cargando,
+        isRefreshing = false,
         onRefresh = { adminViewModel.cargarUsuarios() },
         modifier = Modifier
             .fillMaxSize()

@@ -81,7 +81,7 @@ fun CertificadosScreen(viewModel: CertificadosViewModel) {
     val incompletos = total - aptos
 
     PullToRefreshBox(
-        isRefreshing = uiState.cargando,
+        isRefreshing = false,
         onRefresh = { viewModel.cargarCertificados() },
         modifier = Modifier
             .fillMaxSize()

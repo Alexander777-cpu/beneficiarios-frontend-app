@@ -38,7 +38,7 @@ val sharedModule = module {
 
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     single<BeneficiarioRepository> { BeneficiarioRepositoryImpl(get(), get(), get()) }
-    single<AdminRepository> { AdminRepositoryImpl(get(), get()) }
+    single<AdminRepository> { AdminRepositoryImpl(get()) }
     single<CatalogoRepository> { CatalogoRepositoryImpl(get(), get(), get()) }
     single<AsistenciaRepository> { AsistenciaRepositoryImpl(get(), get()) }
     single<CertificadoRepository> { CertificadoRepositoryImpl(get(), get()) }

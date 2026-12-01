@@ -41,9 +41,9 @@ class AlmacenSeguroAndroid(private val context: Context) : AlmacenSeguro {
     }
 
     override fun obtenerBaseUrl(): String {
-        val url = runCatching { prefs.getString("base_url", null) }.getOrNull()
-        if (url.isNullOrBlank() || url.contains("10.40.53") || url.contains("192.168.18") || url.contains("10.0.2.2")) {
-            val nuevaUrl = "http://172.17.26.62:8080"
+        val url = runCatching { prefs.getString("base_url", null) }.getOrNull()?.trim()
+        if (url.isNullOrBlank() || url.contains("172.17.") || url.contains("10.40.53") || url.contains("192.168.18") || url.contains("10.0.2.2")) {
+            val nuevaUrl = "https://beneficiarios-backend-app.onrender.com"
             guardarBaseUrl(nuevaUrl)
             return nuevaUrl
         }

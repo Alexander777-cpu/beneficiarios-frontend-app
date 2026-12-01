@@ -22,9 +22,9 @@ class AlmacenSeguroIos : AlmacenSeguro {
     }
 
     override fun obtenerBaseUrl(): String {
-        val url = userDefaults.stringForKey("base_url")
-        if (url.isNullOrBlank() || url.contains("10.40.53") || url.contains("192.168.18") || url.contains("10.0.2.2")) {
-            val nuevaUrl = "http://172.17.26.62:8080"
+        val url = userDefaults.stringForKey("base_url")?.trim()
+        if (url.isNullOrBlank() || url.contains("172.17.") || url.contains("10.40.53") || url.contains("192.168.18") || url.contains("10.0.2.2")) {
+            val nuevaUrl = "https://beneficiarios-backend-app.onrender.com"
             guardarBaseUrl(nuevaUrl)
             return nuevaUrl
         }

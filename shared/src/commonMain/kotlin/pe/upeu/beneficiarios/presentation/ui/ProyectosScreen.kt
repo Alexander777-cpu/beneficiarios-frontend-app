@@ -74,7 +74,6 @@ fun ProyectosScreen(
     onNavegarATalleres: (Long?) -> Unit
 ) {
     val uiState by adminViewModel.uiState.collectAsState()
-    val compartidor: CompartidorCertificado = koinInject()
     var busqueda by remember { mutableStateOf("") }
 
     var mostrarFormProyecto by remember { mutableStateOf(false) }
@@ -84,7 +83,7 @@ fun ProyectosScreen(
     val esSuperAdmin = sesion?.esSuperAdmin == true
 
     PullToRefreshBox(
-        isRefreshing = uiState.cargando,
+        isRefreshing = false,
         onRefresh = { adminViewModel.cargarDashboard() },
         modifier = Modifier
             .fillMaxSize()
@@ -95,49 +94,21 @@ fun ProyectosScreen(
                 .fillMaxSize()
                 .padding(12.dp)
         ) {
-            // ACCIONES SUPERIORES (Excel, PDF, Vaciar Todo, + Nuevo Proyecto)
+            // ACCIONES SUPERIORES (Vaciar Todo, + Nuevo Proyecto)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
-                    onClick = {
-                        val cabeceras = listOf("ID", "Nombre del Proyecto", "Facultad Perteneciente")
-                        val filas = uiState.proyectos.map { listOf("${it.id}", it.nombre, it.facultadNombre ?: "UPeU") }
-                        compartidor.exportarExcelCsv("Proyectos", cabeceras, filas)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("Excel", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
-                Button(
-                    onClick = {
-                        val cabeceras = listOf("ID", "Nombre del Proyecto", "Facultad Perteneciente")
-                        val filas = uiState.proyectos.map { listOf("${it.id}", it.nombre, it.facultadNombre ?: "UPeU") }
-                        compartidor.exportarPdfTabla("Proyectos", cabeceras, filas)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("PDF", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
                 if (esSuperAdmin) {
                     Button(
                         onClick = { mostrarConfirmarVaciar = true },
                         colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                        modifier = Modifier.weight(1.2f)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("Vaciar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Vaciar", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
 
                     Button(
@@ -146,11 +117,11 @@ fun ProyectosScreen(
                             mostrarFormProyecto = true
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
-                        modifier = Modifier.weight(1.2f)
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text("Nuevo", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Nuevo", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }

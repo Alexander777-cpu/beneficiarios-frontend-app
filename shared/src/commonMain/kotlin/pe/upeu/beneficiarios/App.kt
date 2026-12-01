@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Menu
@@ -105,12 +104,13 @@ fun App() {
     val almacenSeguro: AlmacenSeguro = koinInject()
     var esModoOscuro by remember { mutableStateOf(almacenSeguro.obtenerModoOscuro()) }
 
-    UpeuTheme(darkTheme = esModoOscuro) {
-        val authViewModel: AuthViewModel = koinViewModel()
-        val authState by authViewModel.uiState.collectAsState()
+    val authViewModel: AuthViewModel = koinViewModel()
+    val authState by authViewModel.uiState.collectAsState()
 
-        val sesion = authState.sesion
+    val sesion = authState.sesion
+    val darkThemeActivo = if (sesion == null) false else esModoOscuro
 
+    UpeuTheme(darkTheme = darkThemeActivo) {
         if (sesion == null) {
             LoginScreen(authViewModel = authViewModel)
         } else {
@@ -157,41 +157,26 @@ fun App() {
                     ModalDrawerSheet(
                         drawerContainerColor = MaterialTheme.colorScheme.surface
                     ) {
-                        // CABECERA DRAWER AZUL INSTITUCIONAL UPEU CON ÍCONO DE INICIAR SESIÓN (GROUPS)
+                        // CABECERA DRAWER AZUL INSTITUCIONAL UPEU (SIN IMAGEN, CON ESPACIO ADECUADO)
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(AzulMarinoUpeu)
-                                .padding(20.dp)
+                                .padding(top = 40.dp, bottom = 24.dp, start = 20.dp, end = 20.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .background(DoradoUpeu, shape = RoundedCornerShape(28.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Groups,
-                                    contentDescription = "Ícono SGB UPeU",
-                                    tint = AzulMarinoUpeu,
-                                    modifier = Modifier.size(34.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
                             Text(
                                 text = sesion.nombreCompleto ?: sesion.username,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
-                                fontSize = 16.sp
+                                fontSize = 18.sp
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "@${sesion.username}",
                                 color = DoradoUpeu,
-                                fontSize = 12.sp
+                                fontSize = 13.sp
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = Color.White.copy(alpha = 0.2f)
@@ -201,7 +186,7 @@ fun App() {
                                     color = Color.White,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
                         }

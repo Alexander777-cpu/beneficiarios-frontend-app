@@ -16,7 +16,7 @@ class ApiException(val error: ErrorApi) : Exception(error.toString())
 fun ErrorApi.aMensajeAmigable(): String {
     return when (this) {
         is ErrorApi.SinConexion, ErrorApi.TiempoAgotado ->
-            "No se pudo conectar con el servidor. Verifica tu conexión a la red Wi-Fi del laboratorio e inténtalo nuevamente."
+            "No se pudo conectar con el servidor. Verifica tu conexión a internet e inténtalo nuevamente."
         is ErrorApi.NoAutenticado ->
             "Usuario o contraseña incorrectos. Verifica tus credenciales."
         is ErrorApi.SinPermiso ->

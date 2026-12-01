@@ -15,7 +15,7 @@ data class AuthState(
     val cargando: Boolean = false,
     val sesion: Sesion? = null,
     val error: String? = null,
-    val baseUrl: String = "http://172.17.26.62:8080"
+    val baseUrl: String = "https://beneficiarios-backend-app.onrender.com"
 )
 
 class AuthViewModel(

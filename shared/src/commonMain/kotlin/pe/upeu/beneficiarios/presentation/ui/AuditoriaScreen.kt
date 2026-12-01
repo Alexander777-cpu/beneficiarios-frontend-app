@@ -58,7 +58,6 @@ import pe.upeu.beneficiarios.presentation.viewmodel.AdminViewModel
 @Composable
 fun AuditoriaScreen(adminViewModel: AdminViewModel) {
     val uiState by adminViewModel.uiState.collectAsState()
-    val compartidor: CompartidorCertificado = koinInject()
 
     var busqueda by remember { mutableStateOf("") }
     var fechaFiltro by remember { mutableStateOf("") }
@@ -68,7 +67,7 @@ fun AuditoriaScreen(adminViewModel: AdminViewModel) {
     }
 
     PullToRefreshBox(
-        isRefreshing = uiState.cargando,
+        isRefreshing = false,
         onRefresh = { adminViewModel.cargarAuditoria() },
         modifier = Modifier
             .fillMaxSize()
@@ -79,48 +78,19 @@ fun AuditoriaScreen(adminViewModel: AdminViewModel) {
                 .fillMaxSize()
                 .padding(12.dp)
         ) {
-            // ACCIONES SUPERIORES (Excel, PDF, Cargar) CON COLORES SÓLIDOS
+            // ACCIONES SUPERIORES (Cargar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
-                    onClick = {
-                        val cabeceras = listOf("ID", "Fecha/Hora", "Usuario Responsable", "Acción", "Módulo", "Detalle")
-                        val filas = uiState.auditoria.map { listOf("${it.id}", it.fechaHora, "@${it.usuarioResponsable}", it.accion, it.modulo, it.detalle) }
-                        compartidor.exportarExcelCsv("Auditoria", cabeceras, filas)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VerdeEsmeralda),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.TableChart, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("Excel", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
-                Button(
-                    onClick = {
-                        val cabeceras = listOf("Fecha/Hora", "Usuario Responsable", "Acción", "Módulo", "Detalle")
-                        val filas = uiState.auditoria.map { listOf(it.fechaHora, "@${it.usuarioResponsable}", it.accion, it.modulo, it.detalle) }
-                        compartidor.exportarPdfTabla("Auditoria", cabeceras, filas)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RojoCarmesi),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text("PDF", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
-
-                Button(
                     onClick = { adminViewModel.cargarAuditoria() },
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu),
-                    modifier = Modifier.weight(1.2f)
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Cargar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Cargar Registros", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
 

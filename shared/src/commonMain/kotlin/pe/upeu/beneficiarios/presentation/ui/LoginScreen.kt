@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
@@ -81,28 +80,11 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // ÍCONO DORADO DE GRUPO/PERSONAS EN CÍRCULO AZUL
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .background(AzulMarinoUpeu, shape = RoundedCornerShape(40.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Groups,
-                        contentDescription = "Ícono SGB Beneficiarios",
-                        tint = DoradoUpeu,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // TÍTULO PRINCIPAL Y SUBTÍTULO (SIN NOMBRE DE UNIVERSIDAD)
+                // ENCABEZADO LIMPIO
                 Text(
-                    text = "SGB",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    text = "Bienvenido",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
                     color = AzulMarinoUpeu,
                     textAlign = TextAlign.Center
                 )
@@ -110,7 +92,17 @@ fun LoginScreen(authViewModel: AuthViewModel) {
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Sistema de Gestión de Beneficiarios",
+                    text = "Iniciar Sesión",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DoradoUpeu,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "Sistema de Gestión de Beneficiarios (SGB)",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
