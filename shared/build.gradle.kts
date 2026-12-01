@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.kover)
+    alias(libs.plugins.sonarqube)
 }
 
 kotlin {
@@ -87,6 +89,17 @@ sqldelight {
             packageName.set("pe.upeu.beneficiarios.db")
             verifyMigrations.set(false)
         }
+    }
+}
+
+sonarqube {
+    properties {
+        property("sonar.projectKey", "equipo6-aplicacion")
+        property("sonar.host.url", "http://localhost:9000")
+        property("sonar.sources", "src/commonMain,src/androidMain")
+        property("sonar.tests", "src/commonTest")
+        property("sonar.coverage.jacoco.xmlReportPaths", "build/reports/kover/report.xml")
+        property("sonar.exclusions", "**/build/**,**/generated/**,**/*.sq")
     }
 }
 

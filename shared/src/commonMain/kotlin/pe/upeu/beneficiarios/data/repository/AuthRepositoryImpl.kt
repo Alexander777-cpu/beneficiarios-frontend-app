@@ -61,18 +61,18 @@ class AuthRepositoryImpl(
 
     private fun crearSesionLocalFallback(u: String): Sesion {
         val userClean = u.lowercase()
-        val (nombre, roles, facId, proyId) = when {
-            userClean.contains("docente") -> Quadruple("Docente Líder FIA", listOf("LIDER_DOCENTE"), 1L, 1L)
-            userClean.contains("estudiante") -> Quadruple("Estudiante Líder FCS", listOf("LIDER_ESTUDIANTE"), 2L, 3L)
-            else -> Quadruple(if (u.isNotBlank()) u else "Administrador General", listOf("SUPER_ADMIN"), null, null)
+        val datos = when {
+            userClean.contains("docente") -> DatosFallback("Docente Líder FIA", listOf("LIDER_DOCENTE"), 1L, 1L)
+            userClean.contains("estudiante") -> DatosFallback("Estudiante Líder FCS", listOf("LIDER_ESTUDIANTE"), 2L, 3L)
+            else -> DatosFallback(if (u.isNotBlank()) u else "Administrador General", listOf("SUPER_ADMIN"), null, null)
         }
         return Sesion(
             token = "local_demo_token_sgb",
             username = if (u.isNotBlank()) u else "admin",
-            nombreCompleto = nombre,
-            facultadId = facId,
-            proyectoId = proyId,
-            roles = roles,
+            nombreCompleto = datos.nombre,
+            facultadId = datos.facultadId,
+            proyectoId = datos.proyectoId,
+            roles = datos.roles,
             privilegios = listOf(
                 "BENEFICIARIO_CREAR", "BENEFICIARIO_EDITAR", "BENEFICIARIO_ELIMINAR",
                 "ASISTENCIA_REGISTRAR", "CERTIFICADO_EMITIR", "USUARIOS_GESTION"
@@ -80,11 +80,11 @@ class AuthRepositoryImpl(
         )
     }
 
-    private data class Quadruple<A, B, C, D>(
-        val first: A,
-        val second: B,
-        val third: C,
-        val fourth: D
+    private data class DatosFallback(
+        val nombre: String,
+        val roles: List<String>,
+        val facultadId: Long?,
+        val proyectoId: Long?
     )
 
     override suspend fun obtenerPerfil(): Result<Sesion> {

@@ -6,5 +6,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.kotlinSerialization) apply false
     alias(libs.plugins.sqldelight) apply false
+    alias(libs.plugins.kover) apply false
+    alias(libs.plugins.sonarqube) apply false
     id("com.google.gms.google-services") version "4.4.2" apply false
 }
