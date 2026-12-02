@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -62,7 +63,6 @@ import androidx.compose.ui.unit.sp
 import pe.upeu.beneficiarios.domain.model.AsistenciaItem
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
-import pe.upeu.beneficiarios.presentation.theme.RojoCarmesi
 import pe.upeu.beneficiarios.presentation.theme.VerdeEsmeralda
 import pe.upeu.beneficiarios.presentation.viewmodel.AsistenciaViewModel
 
@@ -71,10 +71,41 @@ import pe.upeu.beneficiarios.presentation.viewmodel.AsistenciaViewModel
 fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var expandirMenuTaller by remember { mutableStateOf(false) }
-    var mostrarReporteConsolidado by remember { mutableStateOf(false) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
 
     val datePickerState = rememberDatePickerState()
+
+    fun convertirMillisAFecha(millis: Long): String {
+        val totalSecs = millis / 1000
+        val days = (totalSecs / 86400).toInt()
+        var year = 1970
+        var remainingDays = days
+        while (true) {
+            val daysInYear = if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) 366 else 365
+            if (remainingDays >= daysInYear) {
+                remainingDays -= daysInYear
+                year++
+            } else break
+        }
+        val daysInMonths = if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) {
+            intArrayOf(31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+        } else {
+            intArrayOf(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+        }
+        var month = 0
+        while (month < 12) {
+            if (remainingDays >= daysInMonths[month]) {
+                remainingDays -= daysInMonths[month]
+                month++
+            } else break
+        }
+        month += 1
+        val day = remainingDays + 1
+
+        val mStr = if (month < 10) "0$month" else "$month"
+        val dStr = if (day < 10) "0$day" else "$day"
+        return "$year-$mStr-$dStr"
+    }
 
     if (mostrarDatePicker) {
         DatePickerDialog(
@@ -82,7 +113,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val fechaStr = millisToDateString(millis)
+                        val fechaStr = convertirMillisAFecha(millis)
                         viewModel.actualizarFecha(fechaStr)
                     }
                     mostrarDatePicker = false
@@ -115,19 +146,6 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                     .fillMaxSize()
                     .padding(12.dp)
             ) {
-                // ACCIONES SUPERIORES (Ver Reporte A ANCHO COMPLETO)
-                Button(
-                    onClick = { mostrarReporteConsolidado = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = DoradoUpeu),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Assessment, contentDescription = null, tint = AzulMarinoUpeu, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Ver Reporte Consolidado", color = AzulMarinoUpeu, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
                 // CONTROLES DE FECHA (CON DATEPICKER INTERACTIVO) Y TALLER
                 OutlinedTextField(
                     value = uiState.fecha,
@@ -197,6 +215,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // LISTA DE ASISTENCIAS FILTRADAS POR EL BUSCADOR (SI LO HAY)
                 if (uiState.planilla.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -207,13 +226,40 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                         Text("No hay beneficiarios matriculados en este taller", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(uiState.planilla, key = { it.beneficiarioId }) { item ->
+                    var busquedaPlanilla by remember { mutableStateOf("") }
+                    
+                    OutlinedTextField(
+                        value = busquedaPlanilla,
+                        onValueChange = { busquedaPlanilla = it },
+                        label = { Text("Buscar por nombre o apellido...") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    val planillaFiltrada = uiState.planilla.filter {
+                        busquedaPlanilla.isBlank() || 
+                        it.nombres.contains(busquedaPlanilla, ignoreCase = true) || 
+                        it.apellidos.contains(busquedaPlanilla, ignoreCase = true)
+                    }
+
+                    if (planillaFiltrada.isEmpty()) {
+                         Box(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("No se encontraron resultados en la planilla", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(planillaFiltrada, key = { it.beneficiarioId }) { item ->
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
@@ -292,13 +338,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
             }
         }
     }
-
-    if (mostrarReporteConsolidado) {
-        DialogoReporteConsolidadoAsistencia(
-            planilla = uiState.planilla,
-            onDismiss = { mostrarReporteConsolidado = false }
-        )
-    }
+}
 }
 
 private fun millisToDateString(millis: Long): String {
@@ -331,81 +371,4 @@ private fun millisToDateString(millis: Long): String {
     val mStr = if (month < 10) "0$month" else "$month"
     val dStr = if (day < 10) "0$day" else "$day"
     return "$year-$mStr-$dStr"
-}
-
-@Composable
-fun DialogoReporteConsolidadoAsistencia(
-    planilla: List<AsistenciaItem>,
-    onDismiss: () -> Unit
-) {
-    var filtroBusqueda by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Reporte Consolidado de Asistencias", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(400.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Button(
-                        onClick = { filtroBusqueda = "" },
-                        colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)
-                    ) {
-                        Text("Limpiar Filtro", fontSize = 11.sp, maxLines = 1, softWrap = false)
-                    }
-                }
-
-                OutlinedTextField(
-                    value = filtroBusqueda,
-                    onValueChange = { filtroBusqueda = it },
-                    label = { Text("Filtrar por participante...") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(
-                        planilla.filter {
-                            filtroBusqueda.isBlank() ||
-                                    it.nombres.contains(filtroBusqueda, ignoreCase = true) ||
-                                    it.apellidos.contains(filtroBusqueda, ignoreCase = true) ||
-                                    (it.tallerNombre?.contains(filtroBusqueda, ignoreCase = true) == true)
-                        },
-                        key = { it.beneficiarioId }
-                    ) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("${item.nombres} ${item.apellidos}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text("Tipo: ${item.tipoBeneficiario} | Taller: ${item.tallerNombre ?: "N/A"}", fontSize = 11.sp)
-                                Text("Proyecto: ${item.proyectoNombre ?: "N/A"} (${item.facultadNombre ?: "N/A"})", fontSize = 11.sp)
-                                Text("Total Asistencias Acumuladas: ${item.totalAsistenciasHistoricas}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = VerdeEsmeralda)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss, colors = ButtonDefaults.buttonColors(containerColor = AzulMarinoUpeu)) {
-                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Salir", maxLines = 1, softWrap = false)
-            }
-        }
-    )
 }

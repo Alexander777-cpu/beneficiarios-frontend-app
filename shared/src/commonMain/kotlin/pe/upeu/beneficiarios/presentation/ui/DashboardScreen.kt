@@ -40,9 +40,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import pe.upeu.beneficiarios.PantallaMenu
 import pe.upeu.beneficiarios.domain.model.Beneficiario
+import pe.upeu.beneficiarios.domain.repository.AsistenciaRepository
 import pe.upeu.beneficiarios.presentation.theme.AmbarSuave
 import pe.upeu.beneficiarios.presentation.theme.AzulMarinoUpeu
 import pe.upeu.beneficiarios.presentation.theme.DoradoUpeu
@@ -59,6 +61,7 @@ fun DashboardScreen(
     val uiState by adminViewModel.uiState.collectAsState()
     val beneficiariosViewModel: BeneficiariosViewModel = koinViewModel()
     val beneficiariosState by beneficiariosViewModel.uiState.collectAsState()
+    val asistenciaRepository: AsistenciaRepository = koinInject()
 
     val facultades = uiState.facultades.ifEmpty {
         listOf(
@@ -89,12 +92,19 @@ fun DashboardScreen(
 
     // 1. Proyectos por Facultad (Sincronizado 100% con datos reales)
     val proyectosPorFacultad = facultades.map { fac ->
-        proyectos.count { p -> p.facultadId == fac.id || p.facultadNombre?.equals(fac.nombre, ignoreCase = true) == true }.toLong()
+        proyectos.count { p ->
+            p.facultadId == fac.id || p.facultadNombre?.contains(fac.nombre, ignoreCase = true) == true
+        }.toLong()
     }
 
-    // 2. Beneficiarios por Facultad (Sincronizado 100% con datos reales)
+    // 2. Beneficiarios por Facultad (Sincronizado 100% con datos reales vía taller)
     val beneficiariosPorFacultad = facultades.map { fac ->
-        beneficiarios.count { b -> b.facultadId == fac.id || b.facultadNombre?.equals(fac.nombre, ignoreCase = true) == true }.toLong()
+        beneficiarios.count { b ->
+            val tallerDeB = talleres.find { t -> t.proyectoTallerId == b.proyectoTallerId || t.nombre.equals(b.tallerNombre, ignoreCase = true) }
+            val facId = b.facultadId ?: tallerDeB?.facultadId
+            val facNombre = b.facultadNombre ?: tallerDeB?.facultadNombre ?: ""
+            facId == fac.id || facNombre.contains(fac.nombre, ignoreCase = true)
+        }.toLong()
     }
     val totalBeneficiarios = beneficiarios.size.toLong()
 
@@ -104,10 +114,27 @@ fun DashboardScreen(
         p.nombre to count
     }.ifEmpty { listOf("Sin Proyectos" to 0L) }
 
-    // 4. Beneficiarios por Grupo Etario (Sincronizado 100% con datos reales)
-    val menoresCount = beneficiarios.count { b -> b.tipoBeneficiario.uppercase() == "NINO" || (b.edad != null && b.edad!! < 12) }.toLong()
-    val adolescentesCount = beneficiarios.count { b -> b.tipoBeneficiario.uppercase() == "ADOLESCENTE" || (b.edad != null && b.edad!! in 12..17) }.toLong()
-    val adultosCount = beneficiarios.count { b -> b.tipoBeneficiario.uppercase() == "ADULTO" || (b.edad != null && b.edad!! >= 18) }.toLong()
+    // 4. Beneficiarios por Grupo Etario (Mutuamente exclusivo 100%)
+    var menoresCount = 0L
+    var adolescentesCount = 0L
+    var adultosCount = 0L
+
+    beneficiarios.forEach { b ->
+        val edad = b.edad
+        if (edad != null && edad > 0) {
+            when {
+                edad < 12 -> menoresCount++
+                edad in 12..17 -> adolescentesCount++
+                else -> adultosCount++
+            }
+        } else {
+            when (b.tipoBeneficiario.uppercase()) {
+                "NINO" -> menoresCount++
+                "ADOLESCENTE" -> adolescentesCount++
+                else -> adultosCount++
+            }
+        }
+    }
 
     val gruposEtarios = listOf(
         "Menores / Niños" to menoresCount,
@@ -118,13 +145,20 @@ fun DashboardScreen(
     // 5. Participación de Beneficiarios por Proyecto (Sincronizado 100% con datos reales)
     val totalB = totalBeneficiarios.coerceAtLeast(1L).toFloat()
     val participacionProyectos = proyectos.map { p ->
-        val count = beneficiarios.count { b -> b.proyectoId == p.id }.toLong()
-        val pct = ((count / totalB) * 100).toInt()
+        val count = beneficiarios.count { b ->
+            val tallerDeB = talleres.find { t -> t.proyectoTallerId == b.proyectoTallerId || t.nombre.equals(b.tallerNombre, ignoreCase = true) }
+            val proyId = b.proyectoId ?: tallerDeB?.proyectoId
+            val proyNombre = b.proyectoNombre ?: tallerDeB?.proyectoNombre ?: ""
+            proyId == p.id || proyNombre.equals(p.nombre, ignoreCase = true)
+        }.toLong()
+        val pct = ((count.toFloat() / totalB) * 100).toInt()
         p.nombre to (count to pct)
     }.ifEmpty { listOf("Sin Proyectos" to (0L to 0)) }
 
-    // 6. Meta de Certificación Institucional (Sincronizado 100% con datos reales)
-    val aptosCount = beneficiarios.count { b -> b.id % 2L == 0L }
+    // 6. Meta de Certificación Institucional (Basado en 5 asistencias acumuladas reales)
+    val aptosCount = beneficiarios.count { b ->
+        asistenciaRepository.obtenerAsistenciasAcumuladas(b.id) >= 5L
+    }
     val enProcesoCount = (totalBeneficiarios - aptosCount).coerceAtLeast(0L).toInt()
 
     PullToRefreshBox(
@@ -340,17 +374,18 @@ fun GraficoDonutFacultades(
                 val sizeArea = Size(size.width - strokeWidth, size.height - strokeWidth)
                 val offsetArea = Offset(strokeWidth / 2, strokeWidth / 2)
 
-                if (total == 0L) {
-                    drawArc(
-                        color = Color(0xFFE2E8F0),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = offsetArea,
-                        size = sizeArea,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                } else {
+                // Anillo base visible en todos los estados y temas
+                drawArc(
+                    color = Color(0xFFCBD5E1),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = offsetArea,
+                    size = sizeArea,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                )
+
+                if (total > 0L) {
                     valores.forEachIndexed { i, valLong ->
                         val sweep = (valLong.toFloat() / totalSeguro) * 360f
                         if (sweep > 0f) {
@@ -488,17 +523,18 @@ fun GraficoDonutEtario(
                 val sizeArea = Size(size.width - strokeWidth, size.height - strokeWidth)
                 val offsetArea = Offset(strokeWidth / 2, strokeWidth / 2)
 
-                if (datos.sumOf { it.second } == 0L) {
-                    drawArc(
-                        color = Color(0xFFE2E8F0),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = offsetArea,
-                        size = sizeArea,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                } else {
+                // Anillo base visible en todos los estados y temas
+                drawArc(
+                    color = Color(0xFFCBD5E1),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = offsetArea,
+                    size = sizeArea,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                )
+
+                if (datos.sumOf { it.second } > 0L) {
                     datos.forEachIndexed { i, item ->
                         val sweep = (item.second.toFloat() / total) * 360f
                         if (sweep > 0f) {

@@ -17,7 +17,7 @@ import pe.upeu.beneficiarios.domain.repository.CatalogoRepository
 data class AsistenciaState(
     val talleres: List<TallerAsignado> = emptyList(),
     val tallerSeleccionado: TallerAsignado? = null,
-    val fecha: String = "2026-11-24",
+    val fecha: String = "2026-12-05",
     val planilla: List<AsistenciaItem> = emptyList(),
     val cargando: Boolean = false,
     val mensaje: String? = null
@@ -41,11 +41,7 @@ class AsistenciaViewModel(
 
     fun cargarTalleres() {
         viewModelScope.launch {
-            val sesion = almacenSeguro.obtenerSesion()
-            val res = catalogoRepository.listarTalleres(
-                proyectoId = sesion?.proyectoId,
-                facultadId = sesion?.facultadId
-            )
+            val res = adminRepository.listarTalleres(null, null)
             res.onSuccess { lista ->
                 _uiState.update { it.copy(talleres = lista) }
             }
@@ -56,27 +52,30 @@ class AsistenciaViewModel(
         viewModelScope.launch {
             beneficiarioRepository.observarBeneficiarios().collect { benes ->
                 val taller = _uiState.value.tallerSeleccionado
-                val filtrados = if (taller == null) {
-                    benes
+                if (taller == null) {
+                    _uiState.update { it.copy(planilla = emptyList()) }
                 } else {
-                    benes.filter { it.proyectoTallerId == taller.proyectoTallerId }
-                }
+                    val filtrados = benes.filter { b ->
+                        b.proyectoTallerId == taller.proyectoTallerId ||
+                                b.tallerNombre?.equals(taller.nombre, ignoreCase = true) == true
+                    }
 
-                val planillaItems = filtrados.map { b ->
-                    val acumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(b.id)
-                    AsistenciaItem(
-                        beneficiarioId = b.id,
-                        nombres = b.nombres,
-                        apellidos = "${b.apellidoPaterno} ${b.apellidoMaterno}",
-                        tipoBeneficiario = b.tipoBeneficiario,
-                        asistio = true,
-                        totalAsistenciasHistoricas = acumuladas,
-                        tallerNombre = b.tallerNombre ?: taller?.nombre ?: "Taller",
-                        proyectoNombre = b.proyectoNombre ?: "Proyecto",
-                        facultadNombre = b.facultadNombre ?: "UPeU"
-                    )
+                    val planillaItems = filtrados.map { b ->
+                        val acumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(b.id)
+                        AsistenciaItem(
+                            beneficiarioId = b.id,
+                            nombres = b.nombres,
+                            apellidos = "${b.apellidoPaterno} ${b.apellidoMaterno}",
+                            tipoBeneficiario = b.tipoBeneficiario,
+                            asistio = false,
+                            totalAsistenciasHistoricas = acumuladas,
+                            tallerNombre = b.tallerNombre ?: taller.nombre,
+                            proyectoNombre = b.proyectoNombre ?: taller.proyectoNombre ?: "Proyecto",
+                            facultadNombre = b.facultadNombre ?: taller.facultadNombre ?: "UPeU"
+                        )
+                    }
+                    _uiState.update { it.copy(planilla = planillaItems) }
                 }
-                _uiState.update { it.copy(planilla = planillaItems) }
             }
         }
     }
@@ -94,21 +93,27 @@ class AsistenciaViewModel(
     fun cargarPlanilla() {
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensaje = null) }
-            val tallerId = _uiState.value.tallerSeleccionado?.proyectoTallerId
+            val taller = _uiState.value.tallerSeleccionado
+            val tallerId = taller?.proyectoTallerId
             val fecha = _uiState.value.fecha
 
-            if (tallerId != null) {
-                val res = asistenciaRepository.obtenerPlanilla(tallerId, fecha)
-                res.onSuccess { lista ->
-                    if (lista.isNotEmpty()) {
-                        _uiState.update { it.copy(cargando = false, planilla = lista) }
-                    } else {
-                        _uiState.update { it.copy(cargando = false) }
+            if (taller == null) {
+                _uiState.update { it.copy(cargando = false, planilla = emptyList()) }
+                return@launch
+            }
+
+            val res = if (tallerId != null) asistenciaRepository.obtenerPlanilla(tallerId, fecha) else Result.success(emptyList())
+            res.onSuccess { lista ->
+                if (lista.isNotEmpty()) {
+                    val actualizadas = lista.map { item ->
+                        val acumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(item.beneficiarioId)
+                        item.copy(asistio = false, totalAsistenciasHistoricas = acumuladas)
                     }
-                }.onFailure {
+                    _uiState.update { it.copy(cargando = false, planilla = actualizadas) }
+                } else {
                     _uiState.update { it.copy(cargando = false) }
                 }
-            } else {
+            }.onFailure {
                 _uiState.update { it.copy(cargando = false) }
             }
         }
@@ -137,13 +142,13 @@ class AsistenciaViewModel(
 
             val nuevaPlanilla = _uiState.value.planilla.map { item ->
                 val nuevasAcumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(item.beneficiarioId)
-                item.copy(totalAsistenciasHistoricas = nuevasAcumuladas)
+                item.copy(totalAsistenciasHistoricas = nuevasAcumuladas, asistio = false)
             }
 
-            val tallerNombre = taller?.nombre ?: "Todos los Talleres"
+            val tallerNombre = taller?.nombre ?: "Taller"
             adminRepository.registrarAuditoria("REGISTRO", "ASISTENCIA", "Se guardó la planilla de asistencia del taller $tallerNombre para la fecha $fecha")
 
-            _uiState.update { it.copy(cargando = false, planilla = nuevaPlanilla, mensaje = "Asistencia guardada con éxito") }
+            _uiState.update { it.copy(cargando = false, planilla = nuevaPlanilla, mensaje = "¡Asistencia registrada con éxito!") }
         }
     }
 

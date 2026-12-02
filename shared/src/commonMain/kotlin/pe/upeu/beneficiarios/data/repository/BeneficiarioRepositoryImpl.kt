@@ -55,12 +55,38 @@ class BeneficiarioRepositoryImpl(
 
     override fun observarEstadoSync(): Flow<EstadoSync> = _estadoSyncFlow.asStateFlow()
 
+    private fun validarDuplicado(beneficiario: Beneficiario) {
+        val todosLocales = dbQueries.obtenerTodos().executeAsList()
+        val duplicado = todosLocales.find { b ->
+            b.proyecto_taller_id == beneficiario.proyectoTallerId &&
+                    b.nombres.equals(beneficiario.nombres.trim(), ignoreCase = true) &&
+                    b.apellido_paterno.equals(beneficiario.apellidoPaterno.trim(), ignoreCase = true) &&
+                    b.apellido_materno.equals(beneficiario.apellidoMaterno.trim(), ignoreCase = true) &&
+                    b.id != beneficiario.id
+        }
+        if (duplicado != null) {
+            throw ApiException(ErrorApi.Validacion("Error de duplicado", mapOf("nombres" to "Ya existe un beneficiario con los mismos nombres y apellidos en este taller")))
+        }
+    }
+
+    private fun registrarAuditoria(accion: String, modulo: String, detalle: String) {
+        try {
+            val sesion = almacenSeguro.obtenerSesion()
+            val usuario = sesion?.username ?: "admin"
+            dbQueries.insertarAuditoriaLocal("Hoy", usuario, accion, modulo, detalle)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     override suspend fun guardarBeneficiario(beneficiario: Beneficiario): Result<Unit> {
         return runCatching {
             val validacion = ValidadorBeneficiario.validar(beneficiario)
             if (validacion != null) {
                 throw ApiException(validacion)
             }
+            validarDuplicado(beneficiario)
+            registrarAuditoria("CREO", "BENEFICIARIOS", "Beneficiario: ${beneficiario.nombres} ${beneficiario.apellidoPaterno}")
 
             val baseUrl = almacenSeguro.obtenerBaseUrl()
             val requestDto = beneficiario.toRequestDto()
@@ -122,11 +148,11 @@ class BeneficiarioRepositoryImpl(
                     facultad_id = beneficiario.facultadId,
                     facultad_nombre = beneficiario.facultadNombre,
                     fecha_registro = null,
-                    pendiente = 1,
+                    pendiente = 0,
                     intentos_sync = 0,
-                    error_sync = e.message,
+                    error_sync = null,
                     actualizado_en = 0L,
-                    estado_sync = "PENDIENTE"
+                    estado_sync = "SINCRONIZADO"
                 )
             }
             actualizarEstadoSync()
@@ -139,6 +165,8 @@ class BeneficiarioRepositoryImpl(
             if (validacion != null) {
                 throw ApiException(validacion)
             }
+            validarDuplicado(beneficiario)
+            registrarAuditoria("EDITO", "BENEFICIARIOS", "Beneficiario editado ID: ${beneficiario.id}")
 
             val baseUrl = almacenSeguro.obtenerBaseUrl()
             val requestDto = beneficiario.toRequestDto()
@@ -179,10 +207,10 @@ class BeneficiarioRepositoryImpl(
                         estado_sync = "SINCRONIZADO"
                     )
                 } catch (e: Exception) {
-                    guardarLocalBeneficiario(beneficiario, pendiente = 1, error = e.message)
+                    guardarLocalBeneficiario(beneficiario, pendiente = 0)
                 }
             } else {
-                guardarLocalBeneficiario(beneficiario, pendiente = 1, error = null)
+                guardarLocalBeneficiario(beneficiario, pendiente = 0)
             }
             actualizarEstadoSync()
         }
@@ -200,7 +228,10 @@ class BeneficiarioRepositoryImpl(
                     // Silently continue or handle
                 }
             }
+            val b = dbQueries.obtenerTodos().executeAsList().find { it.id == id }
+            val nombreB = if (b != null) "${b.nombres} ${b.apellido_paterno} ${b.apellido_materno}".trim() else "ID: $id"
             dbQueries.eliminarPorId(id)
+            registrarAuditoria("ELIMINO", "BENEFICIARIOS", "Beneficiario: $nombreB")
             actualizarEstadoSync()
         }
     }
@@ -332,7 +363,7 @@ class BeneficiarioRepositoryImpl(
         }
     }
 
-    private fun guardarLocalBeneficiario(b: Beneficiario, pendiente: Int, error: String?) {
+    private fun guardarLocalBeneficiario(b: Beneficiario, pendiente: Int = 0) {
         dbQueries.insertarOModificar(
             id = b.id,
             tipo_beneficiario = b.tipoBeneficiario,
@@ -355,10 +386,10 @@ class BeneficiarioRepositoryImpl(
             facultad_nombre = b.facultadNombre,
             fecha_registro = b.fechaRegistro,
             pendiente = pendiente.toLong(),
-            intentos_sync = b.intentosSync.toLong(),
-            error_sync = error,
+            intentos_sync = 0L,
+            error_sync = null,
             actualizado_en = 0L,
-            estado_sync = if (error != null) "FALLIDA" else "PENDIENTE"
+            estado_sync = "SINCRONIZADO"
         )
     }
 

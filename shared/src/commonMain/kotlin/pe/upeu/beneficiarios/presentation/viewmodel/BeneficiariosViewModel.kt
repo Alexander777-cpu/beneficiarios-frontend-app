@@ -14,6 +14,7 @@ import pe.upeu.beneficiarios.domain.error.aMensajeAmigable
 import pe.upeu.beneficiarios.domain.model.Beneficiario
 import pe.upeu.beneficiarios.domain.model.EstadoSync
 import pe.upeu.beneficiarios.domain.model.TallerAsignado
+import pe.upeu.beneficiarios.domain.repository.AdminRepository
 import pe.upeu.beneficiarios.domain.repository.AlmacenSeguro
 import pe.upeu.beneficiarios.domain.repository.BeneficiarioRepository
 import pe.upeu.beneficiarios.domain.repository.CatalogoRepository
@@ -33,6 +34,7 @@ data class BeneficiariosState(
 class BeneficiariosViewModel(
     private val beneficiarioRepository: BeneficiarioRepository,
     private val catalogoRepository: CatalogoRepository,
+    private val adminRepository: AdminRepository,
     private val almacenSeguro: AlmacenSeguro
 ) : ViewModel() {
 
@@ -48,13 +50,9 @@ class BeneficiariosViewModel(
         observarBeneficiarios()
     }
 
-    private fun cargarTalleres() {
+    fun cargarTalleres() {
         viewModelScope.launch {
-            val sesion = almacenSeguro.obtenerSesion()
-            val res = catalogoRepository.listarTalleres(
-                proyectoId = sesion?.proyectoId,
-                facultadId = sesion?.facultadId
-            )
+            val res = adminRepository.listarTalleres(null, null)
             res.onSuccess { lista ->
                 _uiState.update { it.copy(talleres = lista) }
             }
@@ -101,6 +99,7 @@ class BeneficiariosViewModel(
             }
 
             res.onSuccess {
+                cargarTalleres()
                 _uiState.update { it.copy(cargando = false, mensajeGeneral = "Guardado exitosamente") }
             }.onFailure { ex ->
                 procesarError(ex)

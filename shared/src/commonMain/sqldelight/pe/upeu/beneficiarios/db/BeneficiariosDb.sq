@@ -26,6 +26,49 @@ CREATE TABLE beneficiario_local (
     estado_sync TEXT NOT NULL DEFAULT 'SINCRONIZADO'
 );
 
+CREATE TABLE facultad_local (
+    id INTEGER NOT NULL PRIMARY KEY,
+    nombre TEXT NOT NULL
+);
+
+CREATE TABLE proyecto_local (
+    id INTEGER NOT NULL PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    facultad_id INTEGER,
+    facultad_nombre TEXT
+);
+
+CREATE TABLE taller_local (
+    id INTEGER NOT NULL PRIMARY KEY,
+    proyecto_taller_id INTEGER NOT NULL,
+    nombre TEXT NOT NULL,
+    proyecto_id INTEGER,
+    proyecto_nombre TEXT,
+    facultad_id INTEGER,
+    facultad_nombre TEXT
+);
+
+CREATE TABLE usuario_local (
+    id INTEGER NOT NULL PRIMARY KEY,
+    username TEXT NOT NULL,
+    nombre_completo TEXT NOT NULL,
+    rol TEXT NOT NULL,
+    facultad_id INTEGER,
+    facultad_nombre TEXT,
+    proyecto_id INTEGER,
+    proyecto_nombre TEXT,
+    activo INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE auditoria_local (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    fecha_hora TEXT NOT NULL,
+    usuario_responsable TEXT NOT NULL,
+    accion TEXT NOT NULL,
+    modulo TEXT NOT NULL,
+    detalle TEXT NOT NULL
+);
+
 CREATE TABLE sync_meta (
     clave TEXT NOT NULL PRIMARY KEY,
     valor TEXT NOT NULL
@@ -87,3 +130,45 @@ INSERT OR REPLACE INTO sync_meta (clave, valor) VALUES (?, ?);
 
 obtenerMeta:
 SELECT valor FROM sync_meta WHERE clave = ?;
+
+listarFacultadesLocal:
+SELECT * FROM facultad_local ORDER BY id ASC;
+
+insertarFacultadLocal:
+INSERT OR REPLACE INTO facultad_local (id, nombre) VALUES (?, ?);
+
+eliminarFacultadLocal:
+DELETE FROM facultad_local WHERE id = ?;
+
+listarProyectosLocal:
+SELECT * FROM proyecto_local WHERE (:facultadId IS NULL OR facultad_id = :facultadId) ORDER BY id ASC;
+
+insertarProyectoLocal:
+INSERT OR REPLACE INTO proyecto_local (id, nombre, facultad_id, facultad_nombre) VALUES (?, ?, ?, ?);
+
+eliminarProyectoLocal:
+DELETE FROM proyecto_local WHERE id = ?;
+
+listarTalleresLocal:
+SELECT * FROM taller_local WHERE (:proyectoId IS NULL OR proyecto_id = :proyectoId) AND (:facultadId IS NULL OR facultad_id = :facultadId) ORDER BY id ASC;
+
+insertarTallerLocal:
+INSERT OR REPLACE INTO taller_local (id, proyecto_taller_id, nombre, proyecto_id, proyecto_nombre, facultad_id, facultad_nombre) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+eliminarTallerLocal:
+DELETE FROM taller_local WHERE id = ?;
+
+listarUsuariosLocal:
+SELECT * FROM usuario_local ORDER BY id ASC;
+
+insertarUsuarioLocal:
+INSERT OR REPLACE INTO usuario_local (id, username, nombre_completo, rol, facultad_id, facultad_nombre, proyecto_id, proyecto_nombre, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+eliminarUsuarioLocal:
+DELETE FROM usuario_local WHERE id = ?;
+
+listarAuditoriaLocal:
+SELECT * FROM auditoria_local ORDER BY id DESC;
+
+insertarAuditoriaLocal:
+INSERT INTO auditoria_local (fecha_hora, usuario_responsable, accion, modulo, detalle) VALUES (?, ?, ?, ?, ?);

@@ -235,8 +235,21 @@ fun BeneficiariosScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // LISTA EN TARJETAS CON DISEÑO LINEAL VERTICAL (SIN CORTAR NOMBRES)
-            if (uiState.beneficiarios.isEmpty()) {
+            val tallerFiltro = uiState.tallerSeleccionado
+            val busquedaLimpia = uiState.busqueda.trim()
+            val listaFiltrada = uiState.beneficiarios.filter { b ->
+                val coincideTaller = tallerFiltro == null ||
+                        b.proyectoTallerId == tallerFiltro.proyectoTallerId ||
+                        (b.tallerNombre?.equals(tallerFiltro.nombre, ignoreCase = true) == true)
+                val coincideBusqueda = busquedaLimpia.isBlank() ||
+                        b.nombres.contains(busquedaLimpia, ignoreCase = true) ||
+                        b.apellidoPaterno.contains(busquedaLimpia, ignoreCase = true) ||
+                        b.apellidoMaterno.contains(busquedaLimpia, ignoreCase = true)
+                coincideTaller && coincideBusqueda
+            }
+
+            // LISTA EN TARJETAS CON DISEÑO LINEAL VERTICAL (FILTRADA POR TALLER Y BUSCADOR)
+            if (listaFiltrada.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -244,7 +257,7 @@ fun BeneficiariosScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No hay beneficiarios registrados en el sistema",
+                        text = "No se encontraron beneficiarios para este filtro",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -257,7 +270,7 @@ fun BeneficiariosScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(
-                        items = uiState.beneficiarios,
+                        items = listaFiltrada,
                         key = { it.id }
                     ) { beneficiario ->
                         TarjetaBeneficiario(
