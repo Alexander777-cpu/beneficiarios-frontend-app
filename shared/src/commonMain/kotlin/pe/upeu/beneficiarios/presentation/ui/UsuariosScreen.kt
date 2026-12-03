@@ -532,6 +532,7 @@ fun DialogoUsuarioForm(
                             username = username.trim(),
                             nombreCompleto = nombreCompleto.trim(),
                             rol = rolCodigo,
+                            password = password,
                             activo = activo,
                             facultadId = if (rolCodigo == "LIDER_DOCENTE") facultadSeleccionada?.id else null,
                             facultadNombre = if (rolCodigo == "LIDER_DOCENTE") facultadSeleccionada?.nombre else null,

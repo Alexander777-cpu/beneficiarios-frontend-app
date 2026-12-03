@@ -44,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -175,7 +176,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                         val t = uiState.tallerSeleccionado
                         val tallerTexto = if (t != null) {
                             "${t.nombre} - ${t.proyectoNombre ?: "Proyecto"} (${t.facultadNombre ?: "Facultad"})"
-                        } else "-- Todos los Talleres --"
+                        } else "-- Seleccionar Taller --"
                         Text(
                             text = tallerTexto,
                             color = MaterialTheme.colorScheme.primary,
@@ -190,7 +191,7 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
                         onDismissRequest = { expandirMenuTaller = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("-- Todos los Talleres --", fontSize = 12.sp) },
+                            text = { Text("-- Seleccionar Taller --", fontSize = 12.sp) },
                             onClick = {
                                 viewModel.seleccionarTaller(null)
                                 expandirMenuTaller = false
@@ -210,13 +211,34 @@ fun AsistenciaScreen(viewModel: AsistenciaViewModel) {
 
                 uiState.mensaje?.let { msg ->
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = msg, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = VerdeEsmeralda.copy(alpha = 0.15f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = msg,
+                            color = VerdeEsmeralda,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // LISTA DE ASISTENCIAS FILTRADAS POR EL BUSCADOR (SI LO HAY)
-                if (uiState.planilla.isEmpty()) {
+                if (uiState.tallerSeleccionado == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Selecciona un taller para cargar los beneficiarios y registrar asistencia", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                    }
+                } else if (uiState.planilla.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

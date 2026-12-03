@@ -17,7 +17,7 @@ import pe.upeu.beneficiarios.domain.repository.CatalogoRepository
 data class AsistenciaState(
     val talleres: List<TallerAsignado> = emptyList(),
     val tallerSeleccionado: TallerAsignado? = null,
-    val fecha: String = "2026-12-05",
+    val fecha: String = pe.upeu.beneficiarios.platform.fechaActual(),
     val planilla: List<AsistenciaItem> = emptyList(),
     val cargando: Boolean = false,
     val mensaje: String? = null
@@ -36,7 +36,6 @@ class AsistenciaViewModel(
 
     init {
         cargarTalleres()
-        observarBeneficiarios()
     }
 
     fun cargarTalleres() {
@@ -81,12 +80,12 @@ class AsistenciaViewModel(
     }
 
     fun seleccionarTaller(taller: TallerAsignado?) {
-        _uiState.update { it.copy(tallerSeleccionado = taller) }
+        _uiState.update { it.copy(tallerSeleccionado = taller, planilla = emptyList()) }
         cargarPlanilla()
     }
 
     fun actualizarFecha(nuevaFecha: String) {
-        _uiState.update { it.copy(fecha = nuevaFecha) }
+        _uiState.update { it.copy(fecha = nuevaFecha, planilla = emptyList()) }
         cargarPlanilla()
     }
 
@@ -103,15 +102,16 @@ class AsistenciaViewModel(
             }
 
             val res = if (tallerId != null) asistenciaRepository.obtenerPlanilla(tallerId, fecha) else Result.success(emptyList())
+            if (_uiState.value.tallerSeleccionado != taller || _uiState.value.fecha != fecha) return@launch
             res.onSuccess { lista ->
                 if (lista.isNotEmpty()) {
                     val actualizadas = lista.map { item ->
                         val acumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(item.beneficiarioId)
-                        item.copy(asistio = false, totalAsistenciasHistoricas = acumuladas)
+                        item.copy(totalAsistenciasHistoricas = acumuladas)
                     }
                     _uiState.update { it.copy(cargando = false, planilla = actualizadas) }
                 } else {
-                    _uiState.update { it.copy(cargando = false) }
+                    _uiState.update { it.copy(cargando = false, planilla = emptyList()) }
                 }
             }.onFailure {
                 _uiState.update { it.copy(cargando = false) }
@@ -131,24 +131,21 @@ class AsistenciaViewModel(
     }
 
     fun guardarAsistencia() {
-        val taller = _uiState.value.tallerSeleccionado
-        val tallerId = taller?.proyectoTallerId ?: 0L
-        val fecha = _uiState.value.fecha
-        val detalles = _uiState.value.planilla.map { Pair(it.beneficiarioId, it.asistio) }
-
+        val state = _uiState.value
+        val tallerId = state.tallerSeleccionado?.proyectoTallerId ?: return
+        if (state.cargando || state.planilla.isEmpty()) return
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, mensaje = null) }
-            asistenciaRepository.guardarAsistencia(tallerId, fecha, detalles)
-
-            val nuevaPlanilla = _uiState.value.planilla.map { item ->
-                val nuevasAcumuladas = asistenciaRepository.obtenerAsistenciasAcumuladas(item.beneficiarioId)
-                item.copy(totalAsistenciasHistoricas = nuevasAcumuladas, asistio = false)
+            asistenciaRepository.guardarAsistencia(tallerId, state.fecha,
+                state.planilla.map { it.beneficiarioId to it.asistio }).onSuccess {
+                val planilla = asistenciaRepository.obtenerPlanilla(tallerId, state.fecha)
+                _uiState.update { actual ->
+                    actual.copy(cargando = false, planilla = planilla.getOrDefault(state.planilla),
+                        mensaje = "¡Asistencia registrada con éxito!")
+                }
+            }.onFailure {
+                _uiState.update { it.copy(cargando = false, mensaje = "No se pudo guardar la asistencia. Intenta nuevamente.") }
             }
-
-            val tallerNombre = taller?.nombre ?: "Taller"
-            adminRepository.registrarAuditoria("REGISTRO", "ASISTENCIA", "Se guardó la planilla de asistencia del taller $tallerNombre para la fecha $fecha")
-
-            _uiState.update { it.copy(cargando = false, planilla = nuevaPlanilla, mensaje = "¡Asistencia registrada con éxito!") }
         }
     }
 

@@ -71,6 +71,7 @@ data class UsuarioItem(
     val facultadNombre: String? = null,
     val proyectoId: Long? = null,
     val proyectoNombre: String? = null,
+    @kotlinx.serialization.Transient val password: String = "",
     val activo: Boolean = true
 )
 

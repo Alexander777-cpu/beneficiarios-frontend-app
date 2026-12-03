@@ -33,7 +33,7 @@ class CertificadosViewModel(
     val uiState = _uiState.asStateFlow()
 
     init {
-        observarBeneficiariosCertificados()
+        cargarCertificados()
     }
 
     private fun observarBeneficiariosCertificados() {
@@ -63,13 +63,9 @@ class CertificadosViewModel(
             _uiState.update { it.copy(cargando = true, errorMensaje = null) }
             val res = certificadoRepository.listarCertificados()
             res.onSuccess { lista ->
-                if (lista.isNotEmpty()) {
-                    _uiState.update { it.copy(cargando = false, certificados = lista) }
-                } else {
-                    _uiState.update { it.copy(cargando = false) }
-                }
-            }.onFailure {
-                _uiState.update { it.copy(cargando = false) }
+                _uiState.update { it.copy(cargando = false, certificados = lista) }
+            }.onFailure { ex ->
+                _uiState.update { it.copy(cargando = false, certificados = emptyList(), errorMensaje = ex.aMensajeAmigable()) }
             }
         }
     }
@@ -77,19 +73,10 @@ class CertificadosViewModel(
     fun emitirCertificado(beneficiarioId: Long) {
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, errorMensaje = null) }
-            val item = _uiState.value.certificados.find { it.id == beneficiarioId }
-            if (item != null) {
-                _uiState.update { it.copy(cargando = false, certificadoEmitido = item) }
-                adminRepository.registrarAuditoria("EMITIO", "CERTIFICADOS", "Se emitió la constancia A4 para ${item.nombres} ${item.apellidoPaterno}")
-            } else {
-                val res = certificadoRepository.emitirCertificado(beneficiarioId)
-                res.onSuccess { cert ->
-                    _uiState.update { it.copy(cargando = false, certificadoEmitido = cert) }
-                    adminRepository.registrarAuditoria("EMITIO", "CERTIFICADOS", "Se emitió la constancia A4 para ${cert.nombres} ${cert.apellidoPaterno}")
-                }.onFailure { ex ->
-                    val msg = ex.aMensajeAmigable()
-                    _uiState.update { it.copy(cargando = false, errorMensaje = msg) }
-                }
+            certificadoRepository.emitirCertificado(beneficiarioId).onSuccess { cert ->
+                _uiState.update { it.copy(cargando = false, certificadoEmitido = cert) }
+            }.onFailure { ex ->
+                _uiState.update { it.copy(cargando = false, errorMensaje = ex.aMensajeAmigable()) }
             }
         }
     }

@@ -48,6 +48,7 @@ class BeneficiariosViewModel(
         cargarTalleres()
         observarSync()
         observarBeneficiarios()
+        sincronizar()
     }
 
     fun cargarTalleres() {
@@ -121,7 +122,7 @@ class BeneficiariosViewModel(
 
     fun sincronizar() {
         viewModelScope.launch {
-            beneficiarioRepository.sincronizar()
+            beneficiarioRepository.sincronizar().onFailure { procesarError(it) }
         }
     }
 

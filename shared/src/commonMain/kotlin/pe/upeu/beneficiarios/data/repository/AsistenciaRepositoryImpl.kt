@@ -41,7 +41,7 @@ class AsistenciaRepositoryImpl(
                     }
                 }
                 res.map { dto ->
-                    val acumuladas = asistenciasMap[dto.beneficiarioId] ?: dto.totalAsistenciasHistoricas
+                    val acumuladas = dto.totalAsistenciasHistoricas
                     asistenciasMap[dto.beneficiarioId] = acumuladas
                     AsistenciaItem(
                         beneficiarioId = dto.beneficiarioId,
@@ -56,9 +56,7 @@ class AsistenciaRepositoryImpl(
                     )
                 }
             } catch (e: Exception) {
-                // Manejo explícito de error de red con log para evitar catch vacío (Code Smell de SonarQube)
-                println("[AsistenciaRepository] Modo offline activado para planilla: ${e.message}")
-                emptyList()
+                throw e
             }
         }
     }
@@ -69,11 +67,6 @@ class AsistenciaRepositoryImpl(
         detalles: List<Pair<Long, Boolean>>
     ): Result<Unit> {
         return runCatching {
-            for ((bId, asistio) in detalles) {
-                if (asistio) {
-                    incrementarAsistencias(bId)
-                }
-            }
             val baseUrl = almacenSeguro.obtenerBaseUrl()
             try {
                 val request = GuardarAsistenciaRequestDto(
@@ -88,8 +81,7 @@ class AsistenciaRepositoryImpl(
                     }
                 }
             } catch (e: Exception) {
-                // Persistencia local en memoria garantizada ante caídas de red
-                println("[AsistenciaRepository] Sincronización diferida de asistencia guardada localmente: ${e.message}")
+                throw e
             }
         }
     }

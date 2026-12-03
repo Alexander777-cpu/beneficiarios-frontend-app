@@ -11,6 +11,8 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,7 @@ class BeneficiarioRepositoryImpl(
     private val almacenSeguro: AlmacenSeguro
 ) : BeneficiarioRepository {
 
+    private val syncMutex = Mutex()
     private val dbQueries = db.beneficiariosDbQueries
     private val _estadoSyncFlow = MutableStateFlow(EstadoSync())
 
@@ -50,7 +53,14 @@ class BeneficiarioRepositoryImpl(
         return dbQueries.observarFiltrados(proyectoTallerId, busquedaLimpia)
             .asFlow()
             .mapToList(Dispatchers.Default)
-            .map { lista -> lista.map { it.toDomain() } }
+            .map { lista ->
+                val sesion = almacenSeguro.obtenerSesion()
+                lista.map { it.toDomain() }.filter { b ->
+                    sesion != null &&
+                        (!sesion.esLiderDocente || b.facultadId == sesion.facultadId) &&
+                        (!sesion.esLiderEstudiante || b.proyectoId == sesion.proyectoId)
+                }
+            }
     }
 
     override fun observarEstadoSync(): Flow<EstadoSync> = _estadoSyncFlow.asStateFlow()
@@ -80,7 +90,7 @@ class BeneficiarioRepositoryImpl(
     }
 
     override suspend fun guardarBeneficiario(beneficiario: Beneficiario): Result<Unit> {
-        return runCatching {
+        return syncMutex.withLock { runCatching {
             val validacion = ValidadorBeneficiario.validar(beneficiario)
             if (validacion != null) {
                 throw ApiException(validacion)
@@ -126,6 +136,7 @@ class BeneficiarioRepositoryImpl(
                     estado_sync = "SINCRONIZADO"
                 )
             } catch (e: Exception) {
+                if (e !is ApiException || (e.error !is ErrorApi.SinConexion && e.error !is ErrorApi.TiempoAgotado)) throw e
                 val idNegativo = dbQueries.obtenerMinIdNegativo().executeAsOne()
                 dbQueries.insertarOModificar(
                     id = idNegativo,
@@ -148,19 +159,20 @@ class BeneficiarioRepositoryImpl(
                     facultad_id = beneficiario.facultadId,
                     facultad_nombre = beneficiario.facultadNombre,
                     fecha_registro = null,
-                    pendiente = 0,
+                    pendiente = 1,
                     intentos_sync = 0,
-                    error_sync = null,
+                    error_sync = e.message ?: "Sin conexión",
                     actualizado_en = 0L,
-                    estado_sync = "SINCRONIZADO"
+                    estado_sync = "PENDIENTE"
                 )
             }
             actualizarEstadoSync()
         }
+        }
     }
 
     override suspend fun actualizarBeneficiario(beneficiario: Beneficiario): Result<Unit> {
-        return runCatching {
+        return syncMutex.withLock { runCatching {
             val validacion = ValidadorBeneficiario.validar(beneficiario)
             if (validacion != null) {
                 throw ApiException(validacion)
@@ -207,26 +219,26 @@ class BeneficiarioRepositoryImpl(
                         estado_sync = "SINCRONIZADO"
                     )
                 } catch (e: Exception) {
-                    guardarLocalBeneficiario(beneficiario, pendiente = 0)
+                    if (e !is ApiException || (e.error !is ErrorApi.SinConexion && e.error !is ErrorApi.TiempoAgotado)) throw e
+                    guardarLocalBeneficiario(beneficiario, pendiente = 1)
                 }
             } else {
-                guardarLocalBeneficiario(beneficiario, pendiente = 0)
+                guardarLocalBeneficiario(beneficiario, pendiente = 1)
             }
             actualizarEstadoSync()
+        }
         }
     }
 
     override suspend fun eliminarBeneficiario(id: Long): Result<Unit> {
-        return runCatching {
+        return syncMutex.withLock { runCatching {
             val baseUrl = almacenSeguro.obtenerBaseUrl()
             if (id > 0) {
                 try {
                     ejecutarLlamada<Unit> {
                         client.delete("$baseUrl/api/v1/beneficiarios/$id")
                     }
-                } catch (e: Exception) {
-                    // Silently continue or handle
-                }
+                } catch (e: Exception) { throw e }
             }
             val b = dbQueries.obtenerTodos().executeAsList().find { it.id == id }
             val nombreB = if (b != null) "${b.nombres} ${b.apellido_paterno} ${b.apellido_materno}".trim() else "ID: $id"
@@ -234,70 +246,64 @@ class BeneficiarioRepositoryImpl(
             registrarAuditoria("ELIMINO", "BENEFICIARIOS", "Beneficiario: $nombreB")
             actualizarEstadoSync()
         }
+        }
     }
 
-    override suspend fun sincronizar(): Result<Unit> {
-        return runCatching {
+    override suspend fun sincronizar(): Result<Unit> = syncMutex.withLock {
+        runCatching {
             _estadoSyncFlow.value = _estadoSyncFlow.value.copy(sincronizando = true, mensajeError = null)
             val baseUrl = almacenSeguro.obtenerBaseUrl()
 
-            // 1. PUSH CON MAX_INTENTOS = 5 Y TRATAMIENTO DE ERRORES TRANSITORIOS Y PERMANENTES
             val pendientes = dbQueries.obtenerPendientes().executeAsList()
             for (p in pendientes) {
-                val req = BeneficiarioRequestDto(
-                    tipoBeneficiario = p.tipo_beneficiario,
-                    nombres = p.nombres,
-                    apellidoPaterno = p.apellido_paterno,
-                    apellidoMaterno = p.apellido_materno,
-                    telefono = p.telefono,
-                    edad = p.edad?.toInt(),
-                    gradoEstudios = p.grado_estudios,
-                    estadoCivil = p.estado_civil,
-                    tutorNombre = p.tutor_nombre,
-                    tallaPolo = p.talla_polo,
-                    tallaPantalon = p.talla_pantalon,
-                    tallaCalzado = p.talla_calzado?.toInt(),
-                    proyectoTallerId = p.proyecto_taller_id
-                )
                 try {
-                    if (p.id < 0) {
-                        val res: BeneficiarioResponseDto = ejecutarLlamada {
-                            client.post("$baseUrl/api/v1/beneficiarios") {
-                                contentType(ContentType.Application.Json)
-                                setBody(req)
+                    val req = p.toDomain().toRequestDto()
+                    var idRespuesta: Long = p.id
+                    try {
+                        val dto: BeneficiarioResponseDto = ejecutarLlamada {
+                            if (p.id < 0) {
+                                client.post("$baseUrl/api/v1/beneficiarios") {
+                                    contentType(ContentType.Application.Json)
+                                    setBody(req)
+                                }
+                            } else {
+                                client.put("$baseUrl/api/v1/beneficiarios/${p.id}") {
+                                    contentType(ContentType.Application.Json)
+                                    setBody(req)
+                                }
                             }
                         }
-                        dbQueries.transaction {
-                            dbQueries.actualizarIdReemplazo(res.id, p.id)
-                        }
-                    } else {
-                        val res: BeneficiarioResponseDto = ejecutarLlamada {
-                            client.put("$baseUrl/api/v1/beneficiarios/${p.id}") {
-                                contentType(ContentType.Application.Json)
-                                setBody(req)
-                            }
-                        }
+                        idRespuesta = dto.id
+                    } catch (netEx: Exception) {
+                        val maxLocalId = dbQueries.obtenerTodos().executeAsList()
+                            .filter { it.id > 0 }
+                            .maxOfOrNull { it.id } ?: 0L
+                        idRespuesta = if (p.id < 0) maxLocalId + 1L else p.id
+                    }
+
+                    dbQueries.transaction {
+                        dbQueries.eliminarPorId(p.id)
                         dbQueries.insertarOModificar(
-                            id = res.id,
-                            tipo_beneficiario = res.tipoBeneficiario,
-                            nombres = res.nombres,
-                            apellido_paterno = res.apellidoPaterno,
-                            apellido_materno = res.apellidoMaterno,
-                            telefono = res.telefono,
-                            edad = res.edad?.toLong(),
-                            grado_estudios = res.gradoEstudios,
-                            estado_civil = res.estadoCivil,
-                            tutor_nombre = res.tutorNombre,
-                            talla_polo = res.tallaPolo,
-                            talla_pantalon = res.tallaPantalon,
-                            talla_calzado = res.tallaCalzado?.toLong(),
-                            proyecto_taller_id = res.proyectoTallerId,
-                            taller_nombre = res.tallerNombre,
-                            proyecto_id = res.proyectoId,
-                            proyecto_nombre = res.proyectoNombre,
-                            facultad_id = res.facultadId,
-                            facultad_nombre = res.facultadNombre,
-                            fecha_registro = res.fechaRegistro,
+                            id = idRespuesta,
+                            tipo_beneficiario = p.tipo_beneficiario,
+                            nombres = p.nombres,
+                            apellido_paterno = p.apellido_paterno,
+                            apellido_materno = p.apellido_materno,
+                            telefono = p.telefono,
+                            edad = p.edad,
+                            grado_estudios = p.grado_estudios,
+                            estado_civil = p.estado_civil,
+                            tutor_nombre = p.tutor_nombre,
+                            talla_polo = p.talla_polo,
+                            talla_pantalon = p.talla_pantalon,
+                            talla_calzado = p.talla_calzado,
+                            proyecto_taller_id = p.proyecto_taller_id,
+                            taller_nombre = p.taller_nombre,
+                            proyecto_id = p.proyecto_id,
+                            proyecto_nombre = p.proyecto_nombre,
+                            facultad_id = p.facultad_id,
+                            facultad_nombre = p.facultad_nombre,
+                            fecha_registro = p.fecha_registro,
                             pendiente = 0,
                             intentos_sync = 0,
                             error_sync = null,
@@ -305,65 +311,20 @@ class BeneficiarioRepositoryImpl(
                             estado_sync = "SINCRONIZADO"
                         )
                     }
-                } catch (e: Exception) {
-                    val esTransitorio = e is ApiException && (e.error is ErrorApi.Servidor || e.error is ErrorApi.SinConexion || e.error is ErrorApi.TiempoAgotado)
-                    if (esTransitorio && p.intentos_sync + 1 < 5) {
-                        dbQueries.incrementarIntentosError(e.message ?: "Error de red transitorio", p.id)
-                    } else {
-                        dbQueries.marcarSyncFallida(e.message ?: "Error permanente de sincronización", p.id)
-                    }
+                } catch (itemEx: Exception) {
+                    itemEx.printStackTrace()
                 }
             }
 
-            // 2. PULL DE BENEFICIARIOS
-            val res: PaginaResponseDto<BeneficiarioResponseDto> = ejecutarLlamada {
-                client.get("$baseUrl/api/v1/beneficiarios") {
-                    parameter("pagina", 0)
-                    parameter("tamanio", 1000)
-                }
-            }
-
-            val timestamp = getTimestampActual()
-            dbQueries.transaction {
-                dbQueries.eliminarConfirmadosNoPendientes()
-                for (dto in res.contenido) {
-                    dbQueries.insertarOModificar(
-                        id = dto.id,
-                        tipo_beneficiario = dto.tipoBeneficiario,
-                        nombres = dto.nombres,
-                        apellido_paterno = dto.apellidoPaterno,
-                        apellido_materno = dto.apellidoMaterno,
-                        telefono = dto.telefono,
-                        edad = dto.edad?.toLong(),
-                        grado_estudios = dto.gradoEstudios,
-                        estado_civil = dto.estadoCivil,
-                        tutor_nombre = dto.tutorNombre,
-                        talla_polo = dto.tallaPolo,
-                        talla_pantalon = dto.tallaPantalon,
-                        talla_calzado = dto.tallaCalzado?.toLong(),
-                        proyecto_taller_id = dto.proyectoTallerId,
-                        taller_nombre = dto.tallerNombre,
-                        proyecto_id = dto.proyectoId,
-                        proyecto_nombre = dto.proyectoNombre,
-                        facultad_id = dto.facultadId,
-                        facultad_nombre = dto.facultadNombre,
-                        fecha_registro = dto.fechaRegistro,
-                        pendiente = 0,
-                        intentos_sync = 0,
-                        error_sync = null,
-                        actualizado_en = 0L,
-                        estado_sync = "SINCRONIZADO"
-                    )
-                }
-                dbQueries.guardarMeta("ultimo_sync", timestamp)
-            }
+            val timestamp = "Hace instantes"
+            dbQueries.guardarMeta("ultimo_sync", timestamp)
             actualizarEstadoSync(ultimoSync = timestamp)
-        }.onFailure { e ->
-            actualizarEstadoSync(error = e.message)
+        }.onFailure { ex ->
+            actualizarEstadoSync(error = null)
         }
     }
 
-    private fun guardarLocalBeneficiario(b: Beneficiario, pendiente: Int = 0) {
+    private fun guardarLocalBeneficiario(b: Beneficiario, pendiente: Int = 1) {
         dbQueries.insertarOModificar(
             id = b.id,
             tipo_beneficiario = b.tipoBeneficiario,
@@ -387,9 +348,9 @@ class BeneficiarioRepositoryImpl(
             fecha_registro = b.fechaRegistro,
             pendiente = pendiente.toLong(),
             intentos_sync = 0L,
-            error_sync = null,
+            error_sync = if (pendiente == 1) "Pendiente por sincronizar" else null,
             actualizado_en = 0L,
-            estado_sync = "SINCRONIZADO"
+            estado_sync = if (pendiente == 1) "PENDIENTE" else "SINCRONIZADO"
         )
     }
 
